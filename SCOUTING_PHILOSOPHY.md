@@ -28,9 +28,13 @@ GK, CB, FB, DM/CM, AM/W, ST. I confirm the role by hand for every United player 
 | Win the ball back | interceptions, recoveries | Shows anticipation and reading of the game. |
 | Give width in attack | accurate_crosses, chances_created, touches_opposition_box, final_third_passes | A modern full-back has to push forward, not just defend. |
 
-Adjustments. tackles_won, interceptions, recoveries and dribbled_past are adjusted for team possession.
+Tackles. I use total tackles because the source has no true tackles won number for 2026-27. Its tackles_won column holds total tackles that season.
 
-Percentages. ground_duels_won_percent is calculated from total duels won and attempted across all matches in the window, not averaged match by match.
+Adjustments. tackles_total, interceptions, recoveries and dribbled_past are adjusted for possession in every match. I multiply each count by 50 and divide by the opponent's possession, so a player isn't rewarded just because his team had less of the ball.
+
+Percentages. ground_duels_won_percent is total ground duels won divided by total attempted across the window, not averaged match by match. When a player won no ground duels, I work out his attempts from his total duels minus his aerial duels. If he won no aerial duels either, I count all his lost duels as ground duels.
+
+Missing data. If a stat wasn't recorded in a match, I leave that match's minutes out of the per 90 for that stat.
 
 ### Centre-back (CB)
 (my version goes here)
