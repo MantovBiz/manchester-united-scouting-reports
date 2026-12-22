@@ -97,8 +97,18 @@ Forward passing. My data has no progressive or line-breaking passes. For midfiel
 Scoring. Each part of the job is the average of its stat percentiles. The overall score is the average of the parts, so every part counts the same.
 
 ## What counts as a weak spot
-A role is a weak spot if United's most-used player there ranks below the 40th percentile for his role, or if the backup ranks below the 25th percentile or has played under 300 minutes.
+A spot is weak if its starters aren't good enough, its backup can't be trusted, or its starters miss too many matches. The exact cutoffs are below.
 
-Most-used and backup are decided by 2026-27 minutes, and the 300 minutes are 2026-27 minutes too. Only players still listed at United count. Left-back and right-back are judged as separate spots. Centre-back and DM/CM have two starters each and AM/W has three. The next player by minutes is the backup.
+Only players still listed at United count. Left-back and right-back are judged as separate spots. Centre-back and DM/CM have two starters each and AM/W has three.
 
 The percentile is a player's overall score compared with the ranking pool for his role. United players under 900 minutes are compared with that pool but are not part of it. If a stat was never recorded for a player, I average the other stats in that part and flag him.
+
+Each player can only start in one spot, and a starter can't be the backup somewhere else, because he can't play both at once. A backup can cover more than one spot. I pick the striker first, using who has actually played there, and fill AM/W last from who is left.
+
+Minutes decide who starts and who is the backup. A player in his own role gets all his 2026-27 minutes. A player covering another role only gets his minutes in that spot. His score still uses all his matches in my window, compared with the pool for the spot he is covering.
+
+A spot has up to three gaps. Quality means any starter is below the 40th percentile. Depth means the backup is below the 25th percentile, under 300 minutes, or doesn't exist. Availability means any starter has played less than 60 percent of United's league minutes. One gap makes it a weak spot. Two or more make it a priority.
+
+My original rule only had the quality and depth cutoffs. I added the rest after seeing the first rankings, because the lineups showed players covering more than one spot. The availability rule was already in my build guide.
+
+Why. Manchester United is a club with history and big aspirations. They only want the best players to help them compete in the best competitions, like the Premier League, Champions League, FA Cup and Carabao Cup. A backup has to provide healthy competition to the starters so the players don't get complacent. Having better players will help with squad depth and playing in all the competitions.
