@@ -26,6 +26,36 @@ def add_possession_adjusted(df):
     return df
 
 
+def add_own_possession_adjusted(df):
+    """Add <stat>_adj = count * 50 / his own team's possession for each match."""
+    for stat in config.OWN_POSSESSION_ADJUSTED_STATS:
+        adjusted = df[stat] * config.POSSESSION_BASELINE / df["team_possession"]
+        df[stat + config.OWN_POSSESSION_ADJUSTED_SUFFIX] = adjusted
+    return df
+
+
+def add_passes_attempted(df):
+    """Work out passes attempted per match.
+
+    accurate_passes / accurate_passes_percent * 100, rounded. When the
+    percent is 0 or blank, attempts are taken as accurate_passes.
+    """
+    accurate = df["accurate_passes"]
+    percent = df["accurate_passes_percent"]
+    from_percent = (accurate / percent * 100).round()
+    df["passes_attempted"] = from_percent.where(percent > 0, accurate)
+    fallback = ~(percent > 0) & accurate.notna()
+    print(f"Rows using passes_attempted fallback (percent 0 or blank): {fallback.sum()}, "
+          f"of which with accurate passes above 0: {(fallback & (accurate > 0)).sum()}")
+    return df
+
+
+def add_final_third_pass_base(df):
+    """Add accurate_passes_ft, accurate passes only where final_third_passes was recorded."""
+    df["accurate_passes_ft"] = df["accurate_passes"].where(df["final_third_passes"].notna())
+    return df
+
+
 def add_ground_duels_attempted(df):
     """Work out ground duels attempted per match and flag unclear rows.
 
@@ -138,7 +168,10 @@ def main():
     print(f"Read {len(df)} match rows from {config.PLAYER_MATCHES_FILE}")
 
     df = add_possession_adjusted(df)
+    df = add_own_possession_adjusted(df)
     df = add_ground_duels_attempted(df)
+    df = add_passes_attempted(df)
+    df = add_final_third_pass_base(df)
     seasons = build_player_seasons(df)
 
     seasons = seasons.sort_values(["season", "player_code"])

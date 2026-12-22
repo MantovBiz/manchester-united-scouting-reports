@@ -101,9 +101,19 @@ MATCH_CONTEXT_COLUMNS = [
 PLAYER_DETAIL_COLUMNS = ["web_name", "first_name", "second_name", "position", "team_code"]
 
 # Possession adjustment, count * POSSESSION_BASELINE / opponent possession
-POSSESSION_ADJUSTED_STATS = ["tackles_total", "interceptions", "recoveries", "dribbled_past"]
+POSSESSION_ADJUSTED_STATS = [
+    "tackles_total",
+    "interceptions",
+    "recoveries",
+    "dribbled_past",
+    "aerial_duels_won",
+]
 POSSESSION_BASELINE = 50
 POSSESSION_ADJUSTED_SUFFIX = "_padj"
+
+# Own-possession adjustment, count * POSSESSION_BASELINE / his team's possession
+OWN_POSSESSION_ADJUSTED_STATS = ["accurate_passes"]
+OWN_POSSESSION_ADJUSTED_SUFFIX = "_adj"
 
 # Stats saved as a season maximum instead of a sum and per 90
 MAX_STATS = ["top_speed"]
@@ -170,3 +180,62 @@ MANUAL_COLUMNS = ["confirmed_role", "side", "notes"]
 # Allowed hand-filled values. Blank is always allowed. Matching is exact.
 VALID_ROLES = ["GK", "CB", "FB", "DM/CM", "AM/W", "ST"]
 VALID_SIDES = ["left", "right"]
+
+# ---- Step 4: role percentiles ----
+ROLE_PERCENTILES_FILE = PROCESSED_DIR / "role_percentiles.csv"
+
+# Percentages built from season totals summed across both seasons.
+# name: (numerator stat, [stats added together for the denominator])
+DERIVED_PERCENTAGES = {
+    "ground_duels_won_percent": ("ground_duels_won", ["ground_duels_attempted"]),
+    "duels_won_percent": ("duels_won", ["duels_won", "duels_lost"]),
+    "accurate_passes_percent": ("accurate_passes", ["passes_attempted"]),
+    "final_third_pass_share": ("final_third_passes", ["accurate_passes_ft"]),
+}
+
+# Role templates from SCOUTING_PHILOSOPHY.md. role: {part: [stat columns]}.
+# Columns ending in _p90 are per 90 values, the rest are DERIVED_PERCENTAGES.
+ROLE_TEMPLATES = {
+    "FB": {
+        "stop_wingers": ["tackles_total_padj_p90", "ground_duels_won_percent", "dribbled_past_padj_p90"],
+        "win_ball_back": ["interceptions_padj_p90", "recoveries_padj_p90"],
+        "width_in_attack": [
+            "accurate_crosses_p90",
+            "chances_created_p90",
+            "touches_opposition_box_p90",
+            "final_third_passes_p90",
+        ],
+    },
+    "CB": {
+        "win_duels": ["duels_won_percent", "aerial_duels_won_padj_p90", "dribbled_past_padj_p90"],
+        "read_danger": ["tackles_total_padj_p90", "interceptions_padj_p90", "recoveries_padj_p90"],
+        "play_out": ["accurate_passes_adj_p90", "accurate_passes_percent"],
+    },
+    "DM/CM": {
+        "win_ball_back": ["tackles_total_padj_p90", "interceptions_padj_p90", "recoveries_padj_p90"],
+        "win_battles": ["duels_won_percent", "aerial_duels_won_padj_p90", "dribbled_past_padj_p90"],
+        "use_ball": ["accurate_passes_p90", "final_third_passes_p90", "final_third_pass_share"],
+    },
+    "AM/W": {
+        "create_chances": ["chances_created_p90", "xa_p90", "accurate_crosses_p90"],
+        "threaten_goal": ["xg_p90", "total_shots_p90", "touches_opposition_box_p90"],
+        "work_off_ball": ["recoveries_padj_p90", "duels_won_percent"],
+    },
+    "ST": {
+        "get_chances": ["xg_p90", "touches_opposition_box_p90", "total_shots_p90"],
+        "finish": ["goals_p90", "xgot_p90"],
+        "link_play": ["chances_created_p90", "aerial_duels_won_p90"],
+    },
+    "GK": {
+        "stop_shots": ["goals_prevented_p90"],
+        "control_box": ["high_claim_p90"],
+        "start_attacks": ["gk_accurate_passes_p90"],
+    },
+}
+
+# Stats where a lower value is better. Their percentiles are flipped.
+LOWER_IS_BETTER = ["dribbled_past_padj_p90"]
+
+# percentileofscore setting
+PERCENTILE_KIND = "mean"
+PERCENTILE_SUFFIX = "_pctl"
