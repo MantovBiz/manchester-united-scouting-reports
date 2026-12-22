@@ -239,3 +239,43 @@ LOWER_IS_BETTER = ["dribbled_past_padj_p90"]
 # percentileofscore setting
 PERCENTILE_KIND = "mean"
 PERCENTILE_SUFFIX = "_pctl"
+
+# ---- Step 5: File 00, United squad audit ----
+LINEUPS_FILE = MANUAL_DIR / "united_lineups.csv"
+SQUAD_AUDIT_DIR = PROJECT_ROOT / "reports" / "00-squad-audit"
+SPOT_AUDIT_FILE = SQUAD_AUDIT_DIR / "spot_audit.csv"
+PLAYER_BANDS_FILE = SQUAD_AUDIT_DIR / "player_bands.csv"
+
+MATCH_MINUTES = 90  # the source caps minutes_played at 90 per match
+
+# Spots in the order starters are filled. side limits own-role players to
+# that side. lineup_column names the lineup file column for cover players.
+SPOTS = [
+    {"spot": "GK", "role": "GK", "starters": 1},
+    {"spot": "ST", "role": "ST", "starters": 1, "lineup_column": "striker"},
+    {"spot": "LB", "role": "FB", "starters": 1, "side": "left", "lineup_column": "left_back"},
+    {"spot": "RB", "role": "FB", "starters": 1, "side": "right"},
+    {"spot": "CB", "role": "CB", "starters": 2},
+    {"spot": "DM/CM", "role": "DM/CM", "starters": 2},
+    {"spot": "AM/W", "role": "AM/W", "starters": 3},
+]
+
+# Gap cutoffs from SCOUTING_PHILOSOPHY.md
+QUALITY_PERCENTILE = 40        # any starter below this is a quality gap
+DEPTH_PERCENTILE = 25          # backup below this is a depth gap
+DEPTH_MINUTES = 300            # backup under this many spot minutes is a depth gap
+AVAILABILITY_SHARE = 0.6       # any starter under this share of United's league minutes
+
+# Result by number of gaps. Two or more is a priority.
+RESULT_NO_GAPS = "OK"
+RESULT_ONE_GAP = "Weak spot"
+RESULT_TWO_PLUS_GAPS = "Priority"
+
+# Player bands from overall_percentile in his final_role, highest first
+BANDS = [("Core", 60), ("Solid", 40), ("Upgrade", 0)]
+
+# Margins for the near-cutoff report
+NEAR_CUTOFF_MINUTES = 10
+NEAR_CUTOFF_PERCENTILE = 2
+
+UNDER_MINUTES_FLAG = MIN_MINUTES  # flag anyone under 900 window minutes

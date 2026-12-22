@@ -84,20 +84,22 @@ def percentile_against(pool_values, values, lower_is_better):
     return result
 
 
-def score_role(players, role, parts):
-    """Percentiles, part scores and overall score for every player in one role."""
-    in_role = players["final_role"] == role
-    pool = in_role & players["in_ranking_pool"]
-    rows = players.loc[in_role].copy()
+def score_parts(rows, pool, role):
+    """Stat percentiles, part scores, overall score and missing_stats for rows.
+
+    Each stat is ranked against the pool players who have it. This does not
+    add overall_percentile, which needs the pool's own overall scores.
+    """
+    rows = rows.copy()
     missing = {i: [] for i in rows.index}
     part_columns = []
 
-    for part, stats in parts.items():
+    for part, stats in config.ROLE_TEMPLATES[role].items():
         pct_columns = []
         for stat in stats:
             pct_col = stat + config.PERCENTILE_SUFFIX
             rows[pct_col] = percentile_against(
-                players.loc[pool, stat], rows[stat], stat in config.LOWER_IS_BETTER
+                pool[stat], rows[stat], stat in config.LOWER_IS_BETTER
             )
             pct_columns.append(pct_col)
             for i in rows.index[rows[stat].isna()]:
@@ -111,15 +113,39 @@ def score_role(players, role, parts):
 
     # A missing part leaves the overall score missing
     rows["overall_score"] = rows[part_columns].mean(axis=1, skipna=False)
-    pool_scores = rows.loc[rows["in_ranking_pool"], "overall_score"]
-    rows["overall_percentile"] = percentile_against(pool_scores, rows["overall_score"], False)
     rows["missing_stats"] = pd.Series({i: "; ".join(m) for i, m in missing.items()}).replace("", pd.NA)
-
-    print(f"{role}: {in_role.sum()} players, comparison group {pool.sum()}")
     return rows
 
 
-def build_role_percentiles():
+def score_against_pool(rows, pool, role):
+    """Score any players with a role's template against that role's pool.
+
+    rows and pool both need the template stat columns. overall_percentile
+    compares each row's overall score with the pool players' own overall
+    scores. Used for players in their own role and for players covering
+    another role.
+    """
+    scored = score_parts(rows, pool, role)
+    pool_scores = score_parts(pool, pool, role)["overall_score"]
+    scored["overall_percentile"] = percentile_against(pool_scores, scored["overall_score"], False)
+    return scored
+
+
+def role_pool(players, role):
+    """Ranking pool players whose final_role is this role."""
+    return players[(players["final_role"] == role) & players["in_ranking_pool"]]
+
+
+def score_role(players, role):
+    """Score every player whose final_role is this role against its pool."""
+    rows = players[players["final_role"] == role]
+    pool = role_pool(players, role)
+    print(f"{role}: {len(rows)} players, comparison group {len(pool)}")
+    return score_against_pool(rows, pool, role)
+
+
+def load_players():
+    """Every player in roles.csv with his combined template stats."""
     seasons = pd.read_csv(config.PLAYER_SEASONS_FILE)
     roles = pd.read_csv(
         config.ROLES_FILE,
@@ -132,10 +158,17 @@ def build_role_percentiles():
     no_role = players["final_role"].isna() | ~players["final_role"].isin(config.ROLE_TEMPLATES)
     if no_role.any():
         raise ValueError(f"Players without a known final_role: {players.loc[no_role, 'web_name'].tolist()}")
+    return players
 
-    scored = pd.concat(
-        [score_role(players, role, parts) for role, parts in config.ROLE_TEMPLATES.items()]
-    )
+
+def score_all_roles(players):
+    """Score every player against the pool for his final_role."""
+    return pd.concat([score_role(players, role) for role in config.ROLE_TEMPLATES])
+
+
+def build_role_percentiles():
+    players = load_players()
+    scored = score_all_roles(players)
 
     whole_part = scored["missing_stats"].fillna("").str.contains("whole part")
     print(f"\nPlayers missing a whole part (no overall score): "
