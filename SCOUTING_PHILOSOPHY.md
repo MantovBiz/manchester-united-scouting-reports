@@ -15,7 +15,7 @@ A player needs at least 900 minutes in my window to be ranked. That is about 10 
 Why. Below that, one great or terrible match can swing a per 90 number too much.
 
 ## Roles
-GK, CB, FB, DM/CM, AM/W, ST. I confirm the role by hand for every United player and anyone who reaches a shortlist.
+How I assign roles. Goalkeepers and forwards keep their FPL label. A model splits defenders into CB and FB, and midfielders into DM/CM and AM/W, using stats that show where a player operates and not how good he is. It learns from players with 900 or more minutes. United players below 900 minutes get a role too, because I need to judge the backups, but they are not part of the ranking pool. My hand check always overrides the model.
 
 ## Role definitions
 
@@ -24,7 +24,7 @@ GK, CB, FB, DM/CM, AM/W, ST. I confirm the role by hand for every United player 
 
 | Part of the job | Stats I use | Why |
 | --- | --- | --- |
-| Stop wingers one on one | tackles_won, ground_duels_won_percent, dribbled_past (lower is better) | A full-back is a defender first, so winning duels and making tackles comes first. |
+| Stop wingers one on one | tackles_total, ground_duels_won_percent, dribbled_past (lower is better) | A full-back is a defender first, so winning duels and making tackles comes first. |
 | Win the ball back | interceptions, recoveries | Shows anticipation and reading of the game. |
 | Give width in attack | accurate_crosses, chances_created, touches_opposition_box, final_third_passes | A modern full-back has to push forward, not just defend. |
 
