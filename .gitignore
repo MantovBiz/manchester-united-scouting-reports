@@ -1,0 +1,37 @@
+# Python virtual environments
+.venv/
+venv/
+
+# Python bytecode and cache
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Coverage and test reports
+htmlcov/
+.coverage
+.coverage.*
+coverage.xml
+
+# Environment and local configuration
+.env
+.env.*
+!.env.example
+
+# Downloadable raw data
+data/raw/
+
+# Packaging and build output
+build/
+dist/
+*.egg-info/
+
+# System files
+.DS_Store
+Thumbs.db
