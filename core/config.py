@@ -75,3 +75,41 @@ TACKLES_TOTAL_SOURCE = {
     "2025-2026": "tackles",
     "2026-2027": "tackles_won",
 }
+
+# ---- Step 2 part 2: player seasons ----
+PLAYER_SEASONS_FILE = PROCESSED_DIR / "player_seasons.csv"
+
+# Columns in player_matches.csv that describe the player or match, not stats
+MATCH_CONTEXT_COLUMNS = [
+    "season",
+    "gameweek",
+    "player_id",
+    "match_id",
+    "player_code",
+    "first_name",
+    "second_name",
+    "web_name",
+    "team_code",
+    "position",
+    *MATCH_COLUMNS_TO_KEEP,
+    "is_home",
+    "opponent_code",
+    "team_possession",
+]
+
+# Player details kept on each season row, taken from his latest match
+PLAYER_DETAIL_COLUMNS = ["web_name", "first_name", "second_name", "position", "team_code"]
+
+# Possession adjustment, count * POSSESSION_BASELINE / opponent possession
+POSSESSION_ADJUSTED_STATS = ["tackles_total", "interceptions", "recoveries", "dribbled_past"]
+POSSESSION_BASELINE = 50
+POSSESSION_ADJUSTED_SUFFIX = "_padj"
+
+# Stats saved as a season maximum instead of a sum and per 90
+MAX_STATS = ["top_speed"]
+
+# Season column suffixes
+SUM_SUFFIX = "_sum"
+RECORDED_MINUTES_SUFFIX = "_minutes"
+PER90_SUFFIX = "_p90"
+MAX_SUFFIX = "_max"
