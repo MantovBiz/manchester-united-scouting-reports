@@ -113,3 +113,56 @@ SUM_SUFFIX = "_sum"
 RECORDED_MINUTES_SUFFIX = "_minutes"
 PER90_SUFFIX = "_p90"
 MAX_SUFFIX = "_max"
+
+# ---- Step 3: roles ----
+MANUAL_DIR = PROJECT_ROOT / "data" / "manual"
+ROLES_FILE = MANUAL_DIR / "roles.csv"
+ROLES_FILE_ENCODING = "utf-8-sig"  # byte-order mark so Excel shows accents correctly
+
+MIN_MINUTES = 900                  # combined minutes across both seasons
+UNITED_TEAM_CODE = 1
+CURRENT_SEASON = "2026-2027"       # season used for the minutes_2026_27 column
+                                   # and for current_team_code (its latest played gameweek)
+
+# FPL positions that map straight to a role
+POSITION_TO_ROLE = {"Goalkeeper": "GK", "Forward": "ST"}
+
+# Model splits. The positive role is the one model_probability refers to,
+# and is the group with the higher mean of orient_stat.
+ROLE_SPLITS = {
+    "Defender": {
+        "stats": [
+            "accurate_crosses",
+            "touches_opposition_box",
+            "chances_created",
+            "clearances",
+            "headed_clearances",
+            "aerial_duels_won",
+        ],
+        "positive_role": "FB",
+        "negative_role": "CB",
+        "orient_stat": "accurate_crosses",
+    },
+    "Midfielder": {
+        "stats": [
+            "touches_opposition_box",
+            "interceptions",
+            "clearances",
+            "recoveries",
+            "accurate_passes",
+        ],
+        "positive_role": "AM/W",
+        "negative_role": "DM/CM",
+        "orient_stat": "touches_opposition_box",
+    },
+}
+GMM_COMPONENTS = 2
+GMM_RANDOM_STATE = 42
+GMM_N_INIT = 20
+
+# model_probability in this range (inclusive) means the model is unsure
+CHECK_PROBABILITY_LOW = 0.2
+CHECK_PROBABILITY_HIGH = 0.8
+
+# Columns filled by hand and never overwritten by a rerun
+MANUAL_COLUMNS = ["confirmed_role", "side", "notes"]
