@@ -24,11 +24,13 @@ GK, CB, FB, DM/CM, AM/W, ST. I confirm the role by hand for every United player 
 
 | Part of the job | Stats I use | Why |
 | --- | --- | --- |
-| Stop wingers one on one | tackles_won, duels_won, duels_lost,ground_duels_won_percent, dribbled_past (lower is better), defensive_contributions | Wins against beats shows if he holds his side |
-| Win the ball back | interceptions, recoveries | Reading the game, not just tackling |
-| Give width in attack | accurate_crosses, chances_created, touches_opposition_box, successful_dribbles, successful_dribbles_percent  | Gets forward and creates |
+| Stop wingers one on one | tackles_won, ground_duels_won_percent, dribbled_past (lower is better) | A full-back is a defender first, so winning duels and making tackles comes first. |
+| Win the ball back | interceptions, recoveries | Shows anticipation and reading of the game. |
+| Give width in attack | accurate_crosses, chances_created, touches_opposition_box, final_third_passes | A modern full-back has to push forward, not just defend. |
 
-Adjustments. Defensive stats are adjusted for team possession, so players on teams that rarely have the ball are not rewarded just for being busy.
+Adjustments. tackles_won, interceptions, recoveries and dribbled_past are adjusted for team possession.
+
+Percentages. ground_duels_won_percent is calculated from total duels won and attempted across all matches in the window, not averaged match by match.
 
 ### Centre-back (CB)
 (my version goes here)
