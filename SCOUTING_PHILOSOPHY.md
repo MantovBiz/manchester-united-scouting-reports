@@ -1,6 +1,6 @@
 # Scouting Philosophy
 
-These are my decisions for every report in this series. I wrote them before looking at any rankings, so the results can't bend my rules.
+These are my decisions for every report in this series. I wrote them before looking at any role rankings, so the results can't bend my rules. I tested a few single stats along the way to check they were fair.
 
 ## Time window
 I use every Premier League match from 1 January 2026 onward. That covers the second half of 2025-26 and all of 2026-27 so far.
@@ -15,6 +15,8 @@ A player needs at least 900 minutes in my window to be ranked. That is about 10 
 Why. Below that, one great or terrible match can swing a per 90 number too much.
 
 ## Roles
+GK, CB, FB, DM/CM, AM/W, ST. I confirm the role by hand for every United player and anyone who reaches a shortlist.
+
 How I assign roles. Goalkeepers and forwards keep their FPL label. A model splits defenders into CB and FB, and midfielders into DM/CM and AM/W, using stats that show where a player operates and not how good he is. It learns from players with 900 or more minutes. United players below 900 minutes get a role too, because I need to judge the backups, but they are not part of the ranking pool. My hand check always overrides the model.
 
 ## Role definitions
@@ -37,21 +39,66 @@ Percentages. ground_duels_won_percent is total ground duels won divided by total
 Missing data. If a stat wasn't recorded in a match, I leave that match's minutes out of the per 90 for that stat.
 
 ### Centre-back (CB)
-(my version goes here)
+**The job.** A United centre-back has to win his duels, read danger early and play out from the back.
+
+| Part of the job | Stats I use | Why |
+| --- | --- | --- |
+| Win duels | duels_won_percent, aerial_duels_won, dribbled_past (lower is better) | Strong physical presence, especially in the air. |
+| Read danger | tackles_total, interceptions, recoveries | Shows awareness and anticipation. |
+| Play out | accurate_passes, accurate_passes_percent | Has to be comfortable on the ball and be consistent. |
 
 ### Defensive and central midfield (DM/CM)
-(my version goes here)
+**The job.** A United central midfielder has to win the ball back, win his battles and use the ball well.
+
+| Part of the job | Stats I use | Why |
+| --- | --- | --- |
+| Win the ball back | tackles_total, interceptions, recoveries | Needs to be in front of the back line and clean up. |
+| Win his battles | duels_won_percent, aerial_duels_won, dribbled_past (lower is better) | Needs to be able to win duels and defend. |
+| Use the ball | accurate_passes, final_third_passes, final_third_pass_share | Winning the ball only helps if he keeps it and moves it forward. |
 
 ### Attacking midfield and wide (AM/W)
-(my version goes here)
+**The job.** A United attacker has to create chances and be a goal threat himself.
+
+| Part of the job | Stats I use | Why |
+| --- | --- | --- |
+| Create chances | chances_created, xa, accurate_crosses | Creating chances is why you are on the field. |
+| Threaten the goal | xg, total_shots, touches_opposition_box | Can you create and finish? |
+| Work off the ball | recoveries, duels_won_percent | Pressing is a team game. Can you do the dirty work? |
 
 ### Striker (ST)
-(my version goes here)
+**The job.** A United striker has to get into scoring positions, finish and bring others into play.
+
+| Part of the job | Stats I use | Why |
+| --- | --- | --- |
+| Get chances | xg, touches_opposition_box, total_shots | Are you getting into scoring positions? |
+| Finish | goals, xgot | Are you finishing your dinner? |
+| Link play | chances_created, aerial_duels_won | Are you creating value for others? |
 
 ### Goalkeeper (GK)
-(my version goes here)
+**The job.** A United goalkeeper has to stop shots, control his box and start attacks.
+
+| Part of the job | Stats I use | Why |
+| --- | --- | --- |
+| Stop shots | goals_prevented | Compares goals conceded with the quality of shots faced. |
+| Control his box | high_claim | Strong presence. |
+| Start attacks | gk_accurate_passes | The first pass sets up the build-up. |
+
+### Rules for every role
+Shared rules. The tackles and missing data rules in the full-back section apply to every role.
+
+Adjustments. The possession adjustment applies to tackles_total, interceptions, recoveries, dribbled_past and aerial_duels_won in every role except striker, where aerial_duels_won stays raw.
+
+Duels. duels_won_percent is total duels won divided by total duels won plus total duels lost across the window.
+
+Passing. For centre-backs, accurate_passes is adjusted in every match by multiplying by 50 and dividing by his own team's possession. accurate_passes_percent is total accurate passes divided by total attempted. Attempts are worked out from the match percentages.
+
+Forward passing. My data has no progressive or line-breaking passes. For midfielders I use passes into the final third as the closest stand-in. final_third_pass_share is total final third passes divided by total accurate passes, using only matches where both were recorded.
+
+Scoring. Each part of the job is the average of its stat percentiles. The overall score is the average of the parts, so every part counts the same.
 
 ## What counts as a weak spot
 A role is a weak spot if United's most-used player there ranks below the 40th percentile for his role, or if the backup ranks below the 25th percentile or has played under 300 minutes.
 
-Why. (my reasoning goes here)
+Most-used and backup are decided by 2026-27 minutes, and the 300 minutes are 2026-27 minutes too. Only players still listed at United count. Left-back and right-back are judged as separate spots. Centre-back and DM/CM have two starters each and AM/W has three. The next player by minutes is the backup.
+
+The percentile is a player's overall score compared with the ranking pool for his role. United players under 900 minutes are compared with that pool but are not part of it. If a stat was never recorded for a player, I average the other stats in that part and flag him.
