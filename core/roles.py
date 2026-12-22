@@ -28,6 +28,7 @@ OUTPUT_COLUMNS = [
     "model_role",
     "model_probability",
     "needs_check",
+    "final_role",
     *config.MANUAL_COLUMNS,
 ]
 DETAIL_COLUMNS = ["web_name", "first_name", "second_name", "team_code", "position"]
@@ -173,7 +174,38 @@ def read_manual_entries(roles_file):
     """Read the existing roles file, or None if there is none yet."""
     if not roles_file.exists():
         return None
-    return pd.read_csv(roles_file, encoding=config.ROLES_FILE_ENCODING, dtype={c: "string" for c in config.MANUAL_COLUMNS})
+    existing = pd.read_csv(
+        roles_file,
+        encoding=config.ROLES_FILE_ENCODING,
+        dtype={c: "string" for c in config.MANUAL_COLUMNS},
+    )
+    validate_manual_entries(existing)
+    return existing
+
+
+def validate_manual_entries(existing):
+    """Stop if confirmed_role or side holds a value that is not allowed.
+
+    Blank is allowed. Values must match exactly, with no case changes or
+    stripped spaces. Runs before anything is written.
+    """
+    problems = []
+    for column, allowed in [("confirmed_role", config.VALID_ROLES), ("side", config.VALID_SIDES)]:
+        bad = existing[existing[column].notna() & ~existing[column].isin(allowed)]
+        for _, row in bad.iterrows():
+            problems.append(f"  {row['player_code']} {row['web_name']}: {column} = {row[column]!r}")
+    if problems:
+        raise ValueError(
+            "Invalid values in roles.csv. Allowed roles are "
+            f"{config.VALID_ROLES}, sides are {config.VALID_SIDES}, or blank.\n"
+            + "\n".join(problems)
+        )
+
+
+def add_final_role(players):
+    """final_role is confirmed_role when filled in, otherwise model_role."""
+    players["final_role"] = players["confirmed_role"].fillna(players["model_role"])
+    return players
 
 
 def merge_manual_entries(players, all_players, existing):
@@ -230,6 +262,7 @@ def build_roles(roles_file=config.ROLES_FILE):
     existing = read_manual_entries(roles_file)
     players = merge_manual_entries(players, all_players, existing)
     players = add_current_team(players)
+    players = add_final_role(players)
 
     players = players.sort_values(
         ["model_role", "minutes"], ascending=[True, False], na_position="last"

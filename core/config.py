@@ -166,3 +166,7 @@ CHECK_PROBABILITY_HIGH = 0.8
 
 # Columns filled by hand and never overwritten by a rerun
 MANUAL_COLUMNS = ["confirmed_role", "side", "notes"]
+
+# Allowed hand-filled values. Blank is always allowed. Matching is exact.
+VALID_ROLES = ["GK", "CB", "FB", "DM/CM", "AM/W", "ST"]
+VALID_SIDES = ["left", "right"]
