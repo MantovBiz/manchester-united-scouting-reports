@@ -26,6 +26,7 @@ coverage.xml
 
 # Downloadable raw data
 data/raw/
+data/processed/
 
 # Packaging and build output
 build/

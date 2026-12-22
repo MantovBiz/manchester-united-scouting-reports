@@ -15,3 +15,63 @@ TOURNAMENT_SUBPATH = "By Tournament/Premier League"
 RAW_DIR = PROJECT_ROOT / "data" / "raw"
 SOURCE_DIR = RAW_DIR / "source"
 SOURCE_INFO_FILE = RAW_DIR / "SOURCE.txt"
+
+# Raw files used per gameweek
+PLAYER_MATCH_STATS_FILE = "playermatchstats.csv"
+PLAYERS_FILE = "players.csv"
+MATCHES_FILE = "matches.csv"
+
+# Processed outputs
+PROCESSED_DIR = PROJECT_ROOT / "data" / "processed"
+PLAYER_MATCHES_FILE = PROCESSED_DIR / "player_matches.csv"
+
+# Time window from SCOUTING_PHILOSOPHY.md. Every match from this kickoff on (UTC).
+WINDOW_START_UTC = "2026-01-01"
+
+# Columns from matches.csv kept on each player row
+MATCH_COLUMNS_TO_KEEP = [
+    "kickoff_time",
+    "home_team",
+    "away_team",
+    "home_score",
+    "away_score",
+    "finished",
+    "home_possession",
+    "away_possession",
+]
+
+# playermatchstats columns that are not counting stats. Blanks here stay missing.
+# Any column ending in _percent is also treated as not a counting stat.
+NON_COUNTING_COLUMNS = [
+    "player_id",
+    "match_id",
+    "minutes_played",
+    "start_min",
+    "finish_min",
+    "top_speed",
+]
+PERCENT_SUFFIX = "_percent"
+
+# Counting stats that are empty for 2026-27. Blanks stay missing, never 0.
+KEEP_MISSING_COLUMNS = [
+    "successful_dribbles",
+    "successful_dribbles_percent",
+    "tackles",
+    "tackles_won_percent",
+    "defensive_contributions",
+    "big_chances_missed",
+    "corners",
+    "offsides",
+    "walking_distance",
+]
+
+# Seasons where a blank counting stat means 0. In 2025-26 blanks are real
+# gaps in the source data, so they stay missing.
+ZERO_FILL_SEASONS = ["2026-2027"]
+
+# Which column holds total tackles in each season. In 2026-27 the
+# tackles_won column actually holds total tackles.
+TACKLES_TOTAL_SOURCE = {
+    "2025-2026": "tackles",
+    "2026-2027": "tackles_won",
+}
