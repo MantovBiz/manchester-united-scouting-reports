@@ -11,12 +11,12 @@
 550864,Yoro,CB,right,1321.0,633.0,True,False,51.44927536231884,Solid,win_duels,18.115942028985508,
 221820,Martinez,CB,left,1748.0,793.0,True,False,50.0,Solid,win_duels,17.14975845410628,
 209365,De Ligt,CB,,257.0,257.0,False,True,27.536231884057973,Upgrade,read_danger,30.917874396135264,
-166989,Tielemans,DM/CM,,1876.0,971.0,True,False,91.7910447761194,Core,win_battles,47.51243781094528,
-516895,Mainoo,DM/CM,,2277.0,836.0,True,False,82.83582089552239,Core,use_ball,58.58208955223881,
-532605,Andrey Santos,DM/CM,,1245.0,437.0,True,False,81.34328358208955,Core,use_ball,54.477611940298516,
-535301,Baleba,DM/CM,,987.0,235.0,True,False,67.91044776119404,Core,use_ball,25.373134328358212,
-232112,Ugarte,DM/CM,,328.0,0.0,False,True,64.17910447761194,Core,win_battles,21.890547263681594,
-519913,Fletcher,DM/CM,,17.0,0.0,False,True,37.3134328358209,Upgrade,win_battles,0.0,duels_won_percent; dribbled_past_padj_p90; final_third_passes_p90; final_third_pass_share
+166989,Tielemans,DM/CM,,1876.0,971.0,True,False,94.77611940298507,Core,win_battles,47.51243781094528,
+516895,Mainoo,DM/CM,,2277.0,836.0,True,False,79.85074626865672,Core,create_chances,55.97014925373135,
+535301,Baleba,DM/CM,,987.0,235.0,True,False,57.462686567164184,Solid,use_ball,25.373134328358212,
+532605,Andrey Santos,DM/CM,,1245.0,437.0,True,False,48.507462686567166,Solid,create_chances,5.223880597014926,
+232112,Ugarte,DM/CM,,328.0,0.0,False,True,28.358208955223883,Upgrade,create_chances,1.492537313432836,
+519913,Fletcher,DM/CM,,17.0,0.0,False,True,7.462686567164179,Upgrade,win_battles,0.0,duels_won_percent; dribbled_past_padj_p90; final_third_passes_p90; final_third_pass_share
 141746,B.Fernandes,AM/W,,2760.0,1170.0,True,False,90.44117647058825,Core,work_off_ball,43.38235294117648,
 596777,Dorgu,AM/W,left,857.0,396.0,False,True,86.76470588235294,Core,create_chances,50.0,
 176297,Rashford,AM/W,left,356.0,356.0,False,True,85.29411764705883,Core,create_chances,55.88235294117647,

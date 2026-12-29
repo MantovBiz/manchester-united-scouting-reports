@@ -432,7 +432,8 @@ def load_gaps():
 def draw_gaps(audit, clubs, canvas):
     look = GAP_LAYOUT[canvas]
     size, mark = look["text"], look["dot"]
-    notes = [f"The top four are {', '.join(clubs[:-1])} and {clubs[-1]}.",
+    notes = ["Scores show how well players fit my definition of each role, not how good they are overall.",
+             f"The top four are {', '.join(clubs[:-1])} and {clubs[-1]}.",
              f"The table is from {config.CHART_DATA_DAY}.",
              "Left-back and right-back share one full-back average."]
     fig, ax = style.new_chart(canvas)

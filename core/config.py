@@ -263,6 +263,7 @@ ROLE_TEMPLATES = {
                 "final_third_pass_share",
             ],
         },
+        "create_chances": {"weight": 1, "stats": ["chances_created_p90"]},
     },
     "AM/W": {
         "create_chances": {

@@ -48,15 +48,16 @@ Missing data. If a stat wasn't recorded in a match, I leave that match's minutes
 | Play out | accurate_passes, accurate_passes_percent | Has to be comfortable on the ball and be consistent. |
 
 ### Defensive and central midfield (DM/CM)
-**The job.** A United central midfielder has to win the ball back, win his battles and use the ball well.
+**The job.** A United central midfielder has to win the ball back, win his battles, use the ball well and create chances.
 
 | Part of the job | Stats I use | Why |
 | --- | --- | --- |
 | Win the ball back | tackles_total, interceptions, recoveries | Needs to be in front of the back line and clean up. |
 | Win his battles | duels_won_percent, aerial_duels_won, dribbled_past (lower is better) | Needs to be able to win duels and defend. |
 | Use the ball | accurate_passes, accurate_passes_percent, final_third_passes, final_third_pass_share | Winning the ball only helps if he keeps it and moves it forward. |
+| Create chances | chances_created | A midfielder should also set up chances, not just win the ball and pass it on. |
 
-**What the midfield scores miss.** My data has no carries, and dribbles are missing for 2026-27. A midfielder like Kobbie Mainoo, who moves the ball forward by carrying it, gets less credit than one who does it by passing.
+**What the midfield scores miss.** My data has no carries, and dribbles are missing for 2026-27. A midfielder like Kobbie Mainoo, who moves the ball forward by carrying it, gets less credit than one who does it by passing. Creating chances rests on a single stat, so that stat counts more than any other in the midfield score.
 
 ### Attacking midfield and wide (AM/W)
 **The job.** A United attacker has to create chances and be a goal threat himself.
@@ -99,6 +100,8 @@ Forward passing. My data has no progressive or line-breaking passes. For midfiel
 Scoring. Each part of the job is the average of its stat percentiles. The overall score is the average of the parts, so every part counts the same. The one exception is AM/W, where creating chances and threatening the goal count for 40 percent each and working off the ball counts for 20 percent, because attackers are on the field to attack.
 
 I changed the AM/W weights and added pass completion for midfielders after seeing the first results. The old rules didn't match how I described those jobs. The left-back finding is the same under both versions.
+
+I added creating chances to the DM/CM role after seeing the first results. The top four's midfields scored below the league average, and my definition ignored creativity. No spot's rating changed.
 
 ## What counts as a weak spot
 A spot is weak if its starters aren't good enough, its backup can't be trusted, its starters miss too many matches, or a starter's main role is a different spot. The exact cutoffs are below.
