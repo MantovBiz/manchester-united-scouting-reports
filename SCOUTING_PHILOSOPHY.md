@@ -56,6 +56,8 @@ Missing data. If a stat wasn't recorded in a match, I leave that match's minutes
 | Win his battles | duels_won_percent, aerial_duels_won, dribbled_past (lower is better) | Needs to be able to win duels and defend. |
 | Use the ball | accurate_passes, accurate_passes_percent, final_third_passes, final_third_pass_share | Winning the ball only helps if he keeps it and moves it forward. |
 
+**What the midfield scores miss.** My data has no carries, and dribbles are missing for 2026-27. A midfielder like Kobbie Mainoo, who moves the ball forward by carrying it, gets less credit than one who does it by passing.
+
 ### Attacking midfield and wide (AM/W)
 **The job.** A United attacker has to create chances and be a goal threat himself.
 

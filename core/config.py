@@ -375,5 +375,28 @@ SQUAD_AUDIT_CHARTS_DIR = SQUAD_AUDIT_DIR / "charts"
 
 # Footer text on every chart
 CHART_AUTHOR = "Manny Tovar"
-CHART_SOURCE = "Data from FPL-Core-Insights"
-CHART_DATA_DATE = "Data to 6 December 2026"
+CHART_SOURCE = "Source FPL-Core-Insights"
+CHART_DATA_DATE = "Matches to 6 December 2026"
+
+# How names appear on charts. web_name: (full, short). The short name is used
+# when the full one doesn't fit. Anyone not listed keeps his web_name.
+DISPLAY_NAMES = {
+    "B.Fernandes": ("Bruno Fernandes", "Fernandes"),
+    "Martinez": ("Lisandro Martínez", "Martínez"),
+    "Andrey Santos": ("Andrey Santos", "Santos"),
+}
+
+# Plain names for the audit spots. place finishes "90 min ..."
+SPOT_LABELS = {
+    "GK": {"label": "Goalkeeper", "place": "in goal"},
+    "LB": {"label": "Left-back", "place": "at left-back"},
+    "CB": {"label": "Centre-back", "place": "at centre-back"},
+    "RB": {"label": "Right-back", "place": "at right-back"},
+    "DM/CM": {"label": "Midfield", "place": "in midfield"},
+    "AM/W": {"label": "Attack", "place": "in attack"},
+    "ST": {"label": "Striker", "place": "up front"},
+}
+
+# Plain words for each gap. quality_gap has no wording yet, so a chart that
+# needs it stops and says so.
+GAP_LABELS = {"depth_gap": "Thin cover", "availability_gap": "Plays too few minutes"}
