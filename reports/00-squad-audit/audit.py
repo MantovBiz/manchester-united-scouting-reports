@@ -1,7 +1,7 @@
 """Step 5. File 00, the United squad audit.
 
 Fills every spot with starters and a backup from current United players,
-finds quality, depth and availability gaps, and bands every player.
+finds quality, depth, availability and natural fit gaps, and bands every player.
 
 Run from the project root with
     python reports/00-squad-audit/audit.py
@@ -213,11 +213,17 @@ def find_gaps(starters, backup, availability_minutes):
     if availability:
         reasons.append("availability: " + ", ".join(f"{r.web_name} {r.minutes_2026_27:.0f} min" for r in short.itertuples()))
 
-    count = quality + depth + availability
+    # A cover starter's confirmed main role is a different spot
+    unnatural = starters[starters["type"] == "cover"]
+    natural_fit = not unnatural.empty
+    if natural_fit:
+        reasons.append("natural fit: " + ", ".join(f"{r.web_name} is {r.final_role}" for r in unnatural.itertuples()))
+
+    count = quality + depth + availability + natural_fit
     result = (config.RESULT_NO_GAPS if count == 0
               else config.RESULT_ONE_GAP if count == 1
               else config.RESULT_TWO_PLUS_GAPS)
-    return quality, depth, availability, count, result, "; ".join(reasons)
+    return quality, depth, availability, natural_fit, count, result, "; ".join(reasons)
 
 
 def person_columns(prefix, row):
@@ -244,8 +250,8 @@ def build_spot_audit(starters, backups, availability_minutes, league_minutes):
             player = starters[name].iloc[i] if i < len(starters[name]) else None
             row.update(person_columns(f"starter_{i + 1}", player))
         row.update(person_columns("backup", backups[name]))
-        q, d, a, count, result, reasons = find_gaps(starters[name], backups[name], availability_minutes)
-        row.update(quality_gap=q, depth_gap=d, availability_gap=a,
+        q, d, a, n, count, result, reasons = find_gaps(starters[name], backups[name], availability_minutes)
+        row.update(quality_gap=q, depth_gap=d, availability_gap=a, natural_fit_gap=n,
                    gap_count=count, result=result, gap_reasons=reasons,
                    team_league_minutes=league_minutes)
         rows.append(row)
@@ -386,7 +392,7 @@ def main():
                       "under_900": (b["minutes"] < config.UNDER_MINUTES_FLAG) if b is not None else pd.NA})
     print(pd.DataFrame(lines).to_string(index=False))
     print()
-    print(spot_audit[["spot", "quality_gap", "depth_gap", "availability_gap", "gap_count", "result", "gap_reasons"]].to_string(index=False))
+    print(spot_audit[["spot", "quality_gap", "depth_gap", "availability_gap", "natural_fit_gap", "gap_count", "result", "gap_reasons"]].to_string(index=False))
 
     print("\nMINUTES AT LB AND ST (lineup file)")
     summary = lineup_minutes.groupby(["spot", "web_name"]).agg(starts=("gameweek", "size"), lineup_minutes=("minutes", "sum")).reset_index()

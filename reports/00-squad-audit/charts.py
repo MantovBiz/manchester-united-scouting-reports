@@ -58,6 +58,8 @@ LAYOUTS = {
 # Groups in each column of the minutes chart, top to bottom
 MINUTES_COLUMNS = [["LB", "ST", "GK", "RB", "CB"], ["DM/CM", "AM/W"]]
 RED_GROUPS = ["LB", "ST"]
+# Starts at striker given in the footnote, checked against united_lineups.csv
+STRIKER_STARTS = {"Cunha": 7, "Mbeumo": 5, "Zirkzee": 2}
 MINUTES_LAYOUT = {
     style.WIDE: {"text": 24, "bar": 24, "gap": 70, "name_room": 230},
     style.TALL: {"text": 28, "bar": 28, "gap": 40, "name_room": 190},
@@ -102,7 +104,7 @@ def load_spots():
     spots = {}
     for _, row in audit.iterrows():
         starters = [person(row, f"starter_{i}") for i in range(1, int(row["starters_needed"]) + 1)]
-        gaps = [column for column in ("quality_gap", "depth_gap", "availability_gap") if row[column]]
+        gaps = [column for column in ("quality_gap", "depth_gap", "availability_gap", "natural_fit_gap") if row[column]]
         unnamed = [gap for gap in gaps if gap not in config.GAP_LABELS]
         if unnamed:
             raise ValueError(f"{row['spot']} has a gap with no wording in GAP_LABELS. {unnamed}")
@@ -350,8 +352,8 @@ def check_minutes_claims(bands, league_median):
     require(len(regulars) == 9, f"Nine players are regulars, there are {len(regulars)}")
     require(league_median == 9, f"Nine regulars is typical, the league median is {league_median}")
 
-    starts = pd.read_csv(config.LINEUPS_FILE)["striker"].value_counts()
-    require(starts.index[starts == starts.max()].tolist() == ["Cunha"], "Cunha has started most often at striker")
+    starts = pd.read_csv(config.LINEUPS_FILE)["striker"].value_counts().to_dict()
+    require(starts == STRIKER_STARTS, f"Striker starts are {STRIKER_STARTS}, the lineups give {starts}")
     require(bands.loc[bands["web_name"] == "Cunha", "group"].tolist() == ["AM/W"], "Cunha is listed in Attack")
 
 
@@ -359,7 +361,9 @@ def draw_minutes(bands, team_minutes, needed, canvas):
     look = MINUTES_LAYOUT[canvas]
     size = look["text"]
     percent = whole(config.AVAILABILITY_SHARE * 100)
-    notes = ["Matheus Cunha has started most often at striker but is listed in Attack.",
+    starts, matches = STRIKER_STARTS, sum(STRIKER_STARTS.values())
+    notes = [f"Matheus Cunha is listed in Attack but has started {starts['Cunha']} of {matches} matches at striker. "
+             f"Bryan Mbeumo has started {starts['Mbeumo']} and Joshua Zirkzee {starts['Zirkzee']}.",
              "Nine regulars is typical for a Premier League club this season."]
     fig, ax = style.new_chart(canvas)
     y = style.header(ax, "00", "United have no regular left-back or striker",

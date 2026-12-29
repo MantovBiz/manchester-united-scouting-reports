@@ -413,4 +413,5 @@ SPOT_LABELS = {
 
 # Plain words for each gap. quality_gap has no wording yet, so a chart that
 # needs it stops and says so.
-GAP_LABELS = {"depth_gap": "Thin cover", "availability_gap": "Plays too few minutes"}
+GAP_LABELS = {"depth_gap": "Thin cover", "availability_gap": "Plays too few minutes",
+              "natural_fit_gap": "Not a natural fit"}
