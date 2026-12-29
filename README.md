@@ -7,7 +7,7 @@ I use public Premier League data to find Manchester United's weakest spots and t
 ## What I found
 ![Pitch map of United's squad with left-back marked as the only Priority](reports/00-squad-audit/charts/squad_audit_pitch_map_1600x1000.png)
 
-Left-back is the only Priority. Luke Shaw has played 605 of 1,260 league minutes this season. Ian Maatsen of Aston Villa is my best fit to fix it.
+Left-back is the only Priority. Luke Shaw had played 605 of 1,260 league minutes by 6 December 2026. Ian Maatsen of Aston Villa is my best fit to fix it.
 
 ## The files
 | File | Question | Answer |

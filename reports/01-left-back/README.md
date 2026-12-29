@@ -29,4 +29,6 @@ This is mainly a summer 2027 list. Reports say none of the four clubs wants to s
 
 **Budget. Tyrick Mitchell, Crystal Palace.** Why. He scores highest of all 18 left-backs at stopping wingers. He beats Shaw in every part of the job, though some of the margins are small. His reported price is less than half of Hall's or Truffert's. His contract ends in 2027, so he could be free in the summer unless Palace extend it.
 
+**Who I left out.** Milos Kerkez ranks second, but he plays for Liverpool and I don't expect them to sell to United. Maxim De Cuyper ranks fourth, but his running score is below Shaw's, and I think Mauricio Pochettino will want a left-back who runs more. Lewis Hall runs even less, but he is four years younger than De Cuyper and defends better.
+
 **The trade-off.** Hall, Maatsen and Truffert all rank below Luke Shaw at stopping wingers. I accept that because width in attack is where Shaw is weakest. Mitchell is the pick if United want to protect their defending first.
