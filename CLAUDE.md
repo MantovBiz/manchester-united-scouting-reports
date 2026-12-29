@@ -16,7 +16,3 @@ This is Manny's portfolio project. Manny makes every analytical decision. Claude
 - Goal is a series of Manchester United scouting reports. File 00 audits the squad for weak spots, later files scout replacements.
 - Data is Premier League match stats from github.com/olbauday/FPL-Core-Insights, using only data/<season>/By Tournament/Premier League/GW*/ for 2025-2026 and 2026-2027. Pinned to commit f20328972b75f72d8e1e3e44b93bad56d826d514 while building.
 - Files used per gameweek are playermatchstats.csv, players.csv, matches.csv and teams.csv. Join on player_id and match_id. Team codes are stable across seasons, team ids are not.
-
-## Writing style for anything Manny will publish
-- No em dashes.
-- Avoid semicolons and colons in prose.
