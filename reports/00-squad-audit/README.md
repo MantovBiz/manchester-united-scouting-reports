@@ -35,6 +35,8 @@ Striker is the biggest gap. United score 40 there and the top four average 79. C
 - **They defend badly as a team.** United have allowed the second most expected goals in the league this season. My scores judge players one at a time, so they miss this.
 - **A high score isn't the same as being better.** It means a player fits my definition of the role. It doesn't mean United are better than the top four there.
 
+Four spots score above the top four, and each has a reason. Lammens was excellent in the spring and has struggled this season. Fernandes and Mbeumo lift the attack. Right-back is only Dalot. My midfield score rewards winning the ball, which Tielemans and Mainoo do a lot.
+
 ## Who plays
 Nine players have played at least 60 percent of United's league minutes. That is typical for a Premier League club this season. None of the nine is a natural left-back or striker.
 
