@@ -219,7 +219,7 @@ def person_columns(prefix, row):
     }
 
 
-def build_spot_audit(starters, backups, availability_minutes):
+def build_spot_audit(starters, backups, availability_minutes, league_minutes):
     rows = []
     max_starters = max(s["starters"] for s in config.SPOTS)
     for spot in config.SPOTS:
@@ -231,7 +231,8 @@ def build_spot_audit(starters, backups, availability_minutes):
         row.update(person_columns("backup", backups[name]))
         q, d, a, count, result, reasons = find_gaps(starters[name], backups[name], availability_minutes)
         row.update(quality_gap=q, depth_gap=d, availability_gap=a,
-                   gap_count=count, result=result, gap_reasons=reasons)
+                   gap_count=count, result=result, gap_reasons=reasons,
+                   team_league_minutes=league_minutes)
         rows.append(row)
     return pd.DataFrame(rows)
 
@@ -342,7 +343,7 @@ def main():
     }
     starters, backups, margins = allocate(candidates)
 
-    spot_audit = build_spot_audit(starters, backups, availability_minutes)
+    spot_audit = build_spot_audit(starters, backups, availability_minutes, league_minutes)
     bands = build_player_bands(own_scored)
     notes = near_cutoffs(spot_audit, bands, margins, availability_minutes)
 

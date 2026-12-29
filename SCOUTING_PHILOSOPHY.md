@@ -54,7 +54,7 @@ Missing data. If a stat wasn't recorded in a match, I leave that match's minutes
 | --- | --- | --- |
 | Win the ball back | tackles_total, interceptions, recoveries | Needs to be in front of the back line and clean up. |
 | Win his battles | duels_won_percent, aerial_duels_won, dribbled_past (lower is better) | Needs to be able to win duels and defend. |
-| Use the ball | accurate_passes, final_third_passes, final_third_pass_share | Winning the ball only helps if he keeps it and moves it forward. |
+| Use the ball | accurate_passes, accurate_passes_percent, final_third_passes, final_third_pass_share | Winning the ball only helps if he keeps it and moves it forward. |
 
 ### Attacking midfield and wide (AM/W)
 **The job.** A United attacker has to create chances and be a goal threat himself.
@@ -94,7 +94,9 @@ Passing. For centre-backs, accurate_passes is adjusted in every match by multipl
 
 Forward passing. My data has no progressive or line-breaking passes. For midfielders I use passes into the final third as the closest stand-in. final_third_pass_share is total final third passes divided by total accurate passes, using only matches where both were recorded.
 
-Scoring. Each part of the job is the average of its stat percentiles. The overall score is the average of the parts, so every part counts the same.
+Scoring. Each part of the job is the average of its stat percentiles. The overall score is the average of the parts, so every part counts the same. The one exception is AM/W, where creating chances and threatening the goal count for 40 percent each and working off the ball counts for 20 percent, because attackers are on the field to attack.
+
+I changed the AM/W weights and added pass completion for midfielders after seeing the first results. The old rules didn't match how I described those jobs. The left-back finding is the same under both versions.
 
 ## What counts as a weak spot
 A spot is weak if its starters aren't good enough, its backup can't be trusted, or its starters miss too many matches. The exact cutoffs are below.

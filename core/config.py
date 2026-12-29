@@ -306,3 +306,12 @@ STRESS_TEST_SEED = 42
 STRESS_TEST_ALPHA = [1, 1, 1]
 STRESS_TEST_TOP_N = 3
 STRESS_TEST_TIE_DECIMALS = 9  # weighted scores equal to this many decimals are tied
+
+# ---- Step 7: charts ----
+FONTS_DIR = PROJECT_ROOT / "assets" / "fonts"
+SQUAD_AUDIT_CHARTS_DIR = SQUAD_AUDIT_DIR / "charts"
+
+# Footer text on every chart
+CHART_AUTHOR = "Manny Tovar"
+CHART_SOURCE = "Data from FPL-Core-Insights"
+CHART_DATA_DATE = "Data to 6 December 2026"
