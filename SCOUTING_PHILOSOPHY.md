@@ -111,10 +111,21 @@ Each player can only start in one spot, and a starter can't be the backup somewh
 
 Minutes decide who starts and who is the backup. A player in his own role gets all his 2026-27 minutes. A player covering another role only gets his minutes in that spot. His score still uses all his matches in my window, compared with the pool for the spot he is covering.
 
-A spot has up to four gaps. Quality means any starter is below the 40th percentile. Depth means the backup is below the 25th percentile, under 300 minutes, or doesn't exist. Availability means any starter has played less than 60 percent of United's league minutes. Natural fit means any starter's confirmed main role is different from that spot. For full-backs, left and right count as different spots. One gap makes it a weak spot. Two or more make it a priority.
+A spot has up to four gaps. Quality means the average score of United's starters is below the league average for that spot. Depth means the backup is below the 25th percentile, under 300 minutes, or doesn't exist. Availability means any starter has played less than 60 percent of United's league minutes. Natural fit means any starter's confirmed main role is different from that spot. For full-backs, left and right count as different spots. One gap makes it a weak spot. Two or more make it a priority.
 
 My original rule only had the quality and depth cutoffs. I added the rest after seeing the first rankings, because the lineups showed players covering more than one spot. The availability rule was already in my build guide.
 
 I also added the natural fit rule after seeing the first results. The audit had missed that United's usual striker is an attacking midfielder. The rule moved striker from OK to a weak spot and changed no other rating.
+
+I changed the quality rule after seeing the results too. My first version was a fixed cutoff of the 40th percentile for any starter. It passed a striker who scores below the league average. The new rule moved striker from a weak spot to a priority and changed no other rating.
+
+**How I work out the league average.** For every club I take the most-used players in each role by 2026-27 minutes and average their overall percentiles. That is one goalkeeper, two centre-backs, two full-backs, two DM/CM, three AM/W and one striker. Only players in the ranking pool count. The league average is the mean of the other 19 clubs. I also show a top four average, from the top four clubs in the table on 6 December 2026, but it doesn't affect any rating. Left-back and right-back both use the full-back average.
+
+**Three decisions behind it.**
+- If a club has too few ranked players in a role, I average the ones it has. If it has none, I skip it. That leaves Coventry out at striker.
+- If a player changed clubs this season, all his 2026-27 minutes count for his current club.
+- A number is near a cutoff if it is within 2 points or 10 minutes. I only call a spot borderline if crossing that cutoff would change its rating.
+
+**What to keep in mind.** Striker's two gaps partly share a cause. Cunha scores low there partly because he isn't a natural striker. The roles of players at other clubs mostly come from the model, so the averages are less certain than United's own scores.
 
 Why. Manchester United is a club with history and big aspirations. They only want the best players to help them compete in the best competitions, like the Premier League, Champions League, FA Cup and Carabao Cup. A backup has to provide healthy competition to the starters so the players don't get complacent. Having better players will help with squad depth and playing in all the competitions.

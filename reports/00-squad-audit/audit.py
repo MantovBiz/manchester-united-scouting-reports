@@ -46,6 +46,25 @@ def league_median_regulars():
     return regular.groupby("team_code").sum().median()
 
 
+def league_table():
+    """Clubs in table order from finished matches, by points, goal difference, then goals."""
+    season_dir = config.SOURCE_DIR / "data" / config.CURRENT_SEASON / config.TOURNAMENT_SUBPATH
+    matches = pd.concat([pd.read_csv(f) for f in season_dir.glob(f"GW*/{config.MATCHES_FILE}")])
+    matches = matches[matches["finished"]].drop_duplicates("match_id")
+    home = matches[["home_team", "home_score", "away_score"]].set_axis(["team_code", "scored", "conceded"], axis=1)
+    away = matches[["away_team", "away_score", "home_score"]].set_axis(["team_code", "scored", "conceded"], axis=1)
+    results = pd.concat([home, away])
+    results["points"] = 3 * (results["scored"] > results["conceded"]) + (results["scored"] == results["conceded"])
+    table = results.groupby("team_code")[["points", "scored", "conceded"]].sum()
+    table["difference"] = table["scored"] - table["conceded"]
+    table = table.sort_values(["points", "difference", "scored"], ascending=False)
+    table.index = table.index.astype(int)
+    order = table[["points", "difference", "scored"]]
+    if (order.iloc[config.TOP_CLUBS - 1] == order.iloc[config.TOP_CLUBS]).all():
+        raise ValueError(f"Two clubs are level for place {config.TOP_CLUBS} in the table")
+    return table
+
+
 def load_lineups():
     return pd.read_csv(config.LINEUPS_FILE, dtype=str, keep_default_na=False)
 
@@ -187,14 +206,87 @@ def allocate(candidates_by_spot):
     return starters, backups, margins
 
 
+# ---------- quality benchmark ----------
+
+def club_averages(players, clubs, role):
+    """Average percentile of each club's most-used ranked players in a role.
+
+    A club with too few ranked players uses the ones it has. A club with none
+    is left out.
+    """
+    count = config.BENCHMARK_PLAYERS[role]
+    pool = players[players["in_ranking_pool"] & (players["final_role"] == role) & (players["minutes_2026_27"] > 0)]
+    averages = {}
+    for club in clubs:
+        squad = pool[pool["current_team_code"] == club].sort_values("minutes_2026_27", ascending=False, kind="stable")
+        if len(squad) > count and squad["minutes_2026_27"].iloc[count - 1] == squad["minutes_2026_27"].iloc[count]:
+            raise ValueError(f"Club {club} {role}: tie on minutes for the last place")
+        if len(squad):
+            averages[club] = squad["overall_percentile"].head(count).mean()
+    return pd.Series(averages)
+
+
+def build_benchmarks(table):
+    """League and top four averages for every role. United are left out of the league average."""
+    players = pd.read_csv(config.ROLE_PERCENTILES_FILE, encoding=config.ROLES_FILE_ENCODING)
+    top = list(table.index[:config.TOP_CLUBS])
+    benchmarks = {}
+    for role in config.BENCHMARK_PLAYERS:
+        clubs = club_averages(players, table.index, role)
+        if not set(top) <= set(clubs.index):
+            raise ValueError(f"A top club has no ranked {role}")
+        others = clubs.drop(config.UNITED_TEAM_CODE, errors="ignore")
+        benchmarks[role] = {"league": others.mean(), "clubs": len(others), "top": clubs[top].mean()}
+    return benchmarks
+
+
 # ---------- gaps ----------
 
-def find_gaps(starters, backup, availability_minutes):
+def rating(gap_count):
+    return (config.RESULT_NO_GAPS if gap_count == 0
+            else config.RESULT_ONE_GAP if gap_count == 1
+            else config.RESULT_TWO_PLUS_GAPS)
+
+
+def is_borderline(starters, backup, availability_minutes, league_average, gaps):
+    """True if crossing one nearby cutoff would change the spot's rating.
+
+    Moves one number at a time to the other side of its cutoff, works out that
+    check again, and compares the rating.
+    """
+    points, minutes = config.NEAR_CUTOFF_PERCENTILE, config.NEAR_CUTOFF_MINUTES
+    now = rating(sum(gaps.values()))
+
+    def changes(check, flagged):
+        return rating(sum({**gaps, check: flagged}.values())) != now
+
+    if abs(starters["percentile"].mean() - league_average) <= points and changes("quality", not gaps["quality"]):
+        return True
+
+    short = starters["minutes_2026_27"] < availability_minutes
+    for i, played in starters["minutes_2026_27"].items():
+        if abs(played - availability_minutes) <= minutes:
+            crossed = short.copy()
+            crossed[i] = not crossed[i]
+            if changes("availability", bool(crossed.any())):
+                return True
+
+    if backup is not None:
+        low = backup["percentile"] < config.DEPTH_PERCENTILE
+        few = backup["spot_minutes"] < config.DEPTH_MINUTES
+        if abs(backup["percentile"] - config.DEPTH_PERCENTILE) <= points and changes("depth", bool(not low or few)):
+            return True
+        if abs(backup["spot_minutes"] - config.DEPTH_MINUTES) <= minutes and changes("depth", bool(low or not few)):
+            return True
+    return False
+
+
+def find_gaps(starters, backup, availability_minutes, league_average):
     reasons = []
-    low = starters[starters["percentile"] < config.QUALITY_PERCENTILE]
-    quality = not low.empty
+    average = starters["percentile"].mean()
+    quality = bool(average < league_average)
     if quality:
-        reasons.append("quality: " + ", ".join(f"{r.web_name} {r.percentile:.1f}" for r in low.itertuples()))
+        reasons.append(f"quality: {average:.1f} against a league average of {league_average:.1f}")
 
     if backup is None:
         depth, why = True, "no backup"
@@ -219,11 +311,8 @@ def find_gaps(starters, backup, availability_minutes):
     if natural_fit:
         reasons.append("natural fit: " + ", ".join(f"{r.web_name} is {r.final_role}" for r in unnatural.itertuples()))
 
-    count = quality + depth + availability + natural_fit
-    result = (config.RESULT_NO_GAPS if count == 0
-              else config.RESULT_ONE_GAP if count == 1
-              else config.RESULT_TWO_PLUS_GAPS)
-    return quality, depth, availability, natural_fit, count, result, "; ".join(reasons)
+    gaps = {"quality": quality, "depth": depth, "availability": availability, "natural_fit": natural_fit}
+    return gaps, "; ".join(reasons)
 
 
 def person_columns(prefix, row):
@@ -240,7 +329,7 @@ def person_columns(prefix, row):
     }
 
 
-def build_spot_audit(starters, backups, availability_minutes, league_minutes):
+def build_spot_audit(starters, backups, availability_minutes, league_minutes, benchmarks):
     rows = []
     max_starters = max(s["starters"] for s in config.SPOTS)
     for spot in config.SPOTS:
@@ -250,10 +339,16 @@ def build_spot_audit(starters, backups, availability_minutes, league_minutes):
             player = starters[name].iloc[i] if i < len(starters[name]) else None
             row.update(person_columns(f"starter_{i + 1}", player))
         row.update(person_columns("backup", backups[name]))
-        q, d, a, n, count, result, reasons = find_gaps(starters[name], backups[name], availability_minutes)
-        row.update(quality_gap=q, depth_gap=d, availability_gap=a, natural_fit_gap=n,
-                   gap_count=count, result=result, gap_reasons=reasons,
-                   team_league_minutes=league_minutes)
+        benchmark = benchmarks[spot["role"]]
+        gaps, reasons = find_gaps(starters[name], backups[name], availability_minutes, benchmark["league"])
+        row.update({f"{check}_gap": found for check, found in gaps.items()})
+        row.update(gap_count=sum(gaps.values()), result=rating(sum(gaps.values())), gap_reasons=reasons,
+                   team_league_minutes=league_minutes,
+                   united_average=starters[name]["percentile"].mean(),
+                   league_average=benchmark["league"], league_average_clubs=benchmark["clubs"],
+                   top_four_average=benchmark["top"],
+                   borderline=is_borderline(starters[name], backups[name], availability_minutes,
+                                            benchmark["league"], gaps))
         rows.append(row)
     return pd.DataFrame(rows)
 
@@ -305,13 +400,13 @@ def near_cutoffs(spot_audit, bands, margins, availability_minutes):
     m, p = config.NEAR_CUTOFF_MINUTES, config.NEAR_CUTOFF_PERCENTILE
     max_starters = max(s["starters"] for s in config.SPOTS)
     for _, row in spot_audit.iterrows():
+        if abs(row["united_average"] - row["league_average"]) <= p:
+            notes.append(f"{row.spot} starters average {row.united_average:.1f}, league average {row.league_average:.1f}")
         for i in range(1, max_starters + 1):
             name = row[f"starter_{i}_name"]
             if pd.isna(name):
                 continue
-            pct, mins = row[f"starter_{i}_percentile"], row[f"starter_{i}_minutes_2026_27"]
-            if abs(pct - config.QUALITY_PERCENTILE) <= p:
-                notes.append(f"{row.spot} starter {name}: {pct:.1f} pctl, quality cutoff {config.QUALITY_PERCENTILE}")
+            mins = row[f"starter_{i}_minutes_2026_27"]
             if abs(mins - availability_minutes) <= m:
                 notes.append(f"{row.spot} starter {name}: {mins:.0f} 2026-27 min, availability cutoff {availability_minutes:.0f}")
         if pd.notna(row["backup_name"]):
@@ -364,7 +459,10 @@ def main():
     }
     starters, backups, margins = allocate(candidates)
 
-    spot_audit = build_spot_audit(starters, backups, availability_minutes, league_minutes)
+    table = league_table()
+    top_clubs = [int(code) for code in table.index[:config.TOP_CLUBS]]
+    spot_audit = build_spot_audit(starters, backups, availability_minutes, league_minutes, build_benchmarks(table))
+    spot_audit["top_four_clubs"] = "; ".join(str(code) for code in top_clubs)
     spot_audit["league_median_regulars"] = league_median_regulars()
     bands = build_player_bands(own_scored)
     notes = near_cutoffs(spot_audit, bands, margins, availability_minutes)
@@ -393,6 +491,11 @@ def main():
     print(pd.DataFrame(lines).to_string(index=False))
     print()
     print(spot_audit[["spot", "quality_gap", "depth_gap", "availability_gap", "natural_fit_gap", "gap_count", "result", "gap_reasons"]].to_string(index=False))
+
+    print("\nQUALITY BENCHMARK")
+    print(f"Top {config.TOP_CLUBS} team codes: {top_clubs}")
+    print(spot_audit[["spot", "united_average", "league_average", "league_average_clubs", "top_four_average",
+                      "quality_gap", "borderline"]].round(1).to_string(index=False))
 
     print("\nMINUTES AT LB AND ST (lineup file)")
     summary = lineup_minutes.groupby(["spot", "web_name"]).agg(starts=("gameweek", "size"), lineup_minutes=("minutes", "sum")).reset_index()

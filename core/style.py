@@ -15,7 +15,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import pandas as pd  # noqa: E402
 from matplotlib.font_manager import FontProperties  # noqa: E402
 import numpy as np  # noqa: E402
-from matplotlib.patches import Polygon, Rectangle  # noqa: E402
+from matplotlib.patches import Circle, Polygon, Rectangle  # noqa: E402
 from matplotlib.path import Path as Outline  # noqa: E402
 
 from core import config  # noqa: E402
@@ -128,6 +128,18 @@ def small_sample_note():
 def box(ax, x, y, width, height, fill=PAPER, edge=GRID, line_width=1.5, zorder=2):
     ax.add_patch(Rectangle((x, y), width, height, facecolor=fill, edgecolor=edge,
                            linewidth=line_width, zorder=zorder))
+
+
+def dot(ax, x, y, size, color, zorder=4):
+    """A filled circle with a thin paper ring, so it stands clear of lines behind it."""
+    ax.add_patch(Circle((x, y), size / 2, facecolor=color, edgecolor=PAPER, linewidth=1.5, zorder=zorder))
+
+
+def diamond(ax, x, y, size, color=TEXT, zorder=4):
+    """A hollow diamond."""
+    half = size / 2
+    ax.add_patch(Polygon([(x, y - half), (x + half, y), (x, y + half), (x - half, y)],
+                         facecolor=PAPER, edgecolor=color, linewidth=2.5, zorder=zorder))
 
 
 def stamp(ax, x, y, words, size, color=TEXT, angle=0, zorder=6):
@@ -244,12 +256,18 @@ def footer(ax, notes):
 def key(ax, x, y, items, size=None):
     """A row of small color samples with labels. items are (color, label, shape).
 
-    shape is "bar" for a filled swatch or "marker" for a thin upright line.
+    shape is "bar" for a filled swatch, "marker" for a thin upright line,
+    "dot" for a filled circle or "diamond" for a hollow diamond.
     """
     size = size or ax.canvas_size.min_text
     for color, label, shape in items:
         width = 6 if shape == "marker" else size
-        box(ax, x, y - size * 0.85, width, size, fill=color, edge=color, line_width=0, zorder=3)
+        if shape == "dot":
+            dot(ax, x + size / 2, y - size * 0.35, size, color)
+        elif shape == "diamond":
+            diamond(ax, x + size / 2, y - size * 0.35, size, color)
+        else:
+            box(ax, x, y - size * 0.85, width, size, fill=color, edge=color, line_width=0, zorder=3)
         text(ax, x + width + 10, y, label, size=size)
         x += width + 10 + text_width(ax, label, size=size) + 36
 

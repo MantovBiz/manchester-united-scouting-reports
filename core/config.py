@@ -323,10 +323,15 @@ SPOTS = [
 ]
 
 # Gap cutoffs from SCOUTING_PHILOSOPHY.md
-QUALITY_PERCENTILE = 40        # any starter below this is a quality gap
 DEPTH_PERCENTILE = 25          # backup below this is a depth gap
 DEPTH_MINUTES = 300            # backup under this many spot minutes is a depth gap
 AVAILABILITY_SHARE = 0.6       # any starter under this share of United's league minutes
+
+# Quality benchmark. Each club's most-used ranked players in a role, by
+# CURRENT_SEASON minutes. A quality gap is United's starters averaging less
+# than the league average, which is the mean of the other clubs.
+BENCHMARK_PLAYERS = {"GK": 1, "CB": 2, "FB": 2, "DM/CM": 2, "AM/W": 3, "ST": 1}
+TOP_CLUBS = 4  # clubs from the top of the table in the top four average
 
 # Result by number of gaps. Two or more is a priority.
 RESULT_NO_GAPS = "OK"
@@ -378,7 +383,8 @@ SQUAD_AUDIT_CHARTS_DIR = SQUAD_AUDIT_DIR / "charts"
 # Footer text on every chart
 CHART_AUTHOR = "Manny Tovar"
 CHART_SOURCE = "Source FPL-Core-Insights"
-CHART_DATA_DATE = "Matches to 6 December 2026"
+CHART_DATA_DAY = "6 December 2026"
+CHART_DATA_DATE = f"Matches to {CHART_DATA_DAY}"
 
 # How names appear on charts. web_name: (full, short). The short name is used
 # when the full one doesn't fit. Anyone not listed keeps his web_name.
@@ -398,7 +404,8 @@ DISPLAY_NAMES = {
 }
 
 # Club names by team code, from the source teams.csv
-CLUB_NAMES = {4: "Newcastle", 7: "Aston Villa", 31: "Crystal Palace", 91: "Bournemouth"}
+CLUB_NAMES = {3: "Arsenal", 4: "Newcastle", 7: "Aston Villa", 14: "Liverpool", 31: "Crystal Palace",
+              36: "Brighton", 43: "Man City", 91: "Bournemouth"}
 
 # Plain names for the audit spots. place finishes "90 min ..."
 SPOT_LABELS = {
@@ -411,7 +418,6 @@ SPOT_LABELS = {
     "ST": {"label": "Striker", "place": "up front"},
 }
 
-# Plain words for each gap. quality_gap has no wording yet, so a chart that
-# needs it stops and says so.
-GAP_LABELS = {"depth_gap": "Thin cover", "availability_gap": "Plays too few minutes",
+# Plain words for each gap
+GAP_LABELS = {"quality_gap": "Below league average", "depth_gap": "Thin cover", "availability_gap": "Plays too few minutes",
               "natural_fit_gap": "Not a natural fit"}

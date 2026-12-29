@@ -5,14 +5,14 @@ I use public Premier League data to find Manchester United's weakest spots and t
 *Independent fan project. Not affiliated with Manchester United.*
 
 ## What I found
-![Pitch map of United's squad with left-back marked as the only Priority](reports/00-squad-audit/charts/squad_audit_pitch_map_1600x1000.png)
+![Pitch map of United's squad with left-back and striker marked as Priorities](reports/00-squad-audit/charts/squad_audit_pitch_map_1600x1000.png)
 
-Left-back is the only Priority. Luke Shaw had played 605 of 1,260 league minutes by 6 December 2026. Ian Maatsen of Aston Villa is my best fit to fix it.
+United have two Priorities, left-back and striker. Both start a player who scores below the league average. Luke Shaw had played 605 of 1,260 league minutes by 6 December 2026. Ian Maatsen of Aston Villa is my pick for left-back. A striker search is next.
 
 ## The files
 | File | Question | Answer |
 | --- | --- | --- |
-| [File 00. The squad audit](reports/00-squad-audit/README.md) | Where do United need help most? | Left-back |
+| [File 00. The squad audit](reports/00-squad-audit/README.md) | Where do United need help most? | Left-back and striker |
 | [File 01. The left-back search](reports/01-left-back/README.md) | Who should United sign at left-back? | Ian Maatsen is my best fit |
 
 ## How it works

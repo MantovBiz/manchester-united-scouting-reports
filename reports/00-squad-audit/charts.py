@@ -1,4 +1,4 @@
-"""Step 7. File 00 charts. The squad audit pitch map and the minutes chart.
+"""Step 7. File 00 charts. The pitch map, the minutes chart and the gap to the top four.
 
 Run from the project root, after audit.py, with
     python reports/00-squad-audit/charts.py
@@ -15,7 +15,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from core import config, style  # noqa: E402
 
-HEADLINE_SPOT = "LB"
+PRIORITY_SPOTS = ["LB", "ST"]  # the spots named in the pitch map headline
 
 # Card positions in pixels from the pitch's top left corner. x is the card's
 # center and top is its top edge. flow cards run their contents side by side.
@@ -27,13 +27,13 @@ LAYOUTS = {
         "text": 26,
         "row": 32,
         "cards": {
-            "GK": {"x": 152, "top": 252, "width": 250},
-            "LB": {"x": 449, "top": 28, "width": 306},
-            "CB": {"x": 449, "top": 286, "width": 290},
-            "RB": {"x": 463, "top": 468, "width": 342},
-            "DM/CM": {"x": 746, "top": 286, "width": 250},
-            "AM/W": {"x": 1050, "top": 236, "width": 306},
-            "ST": {"x": 1354, "top": 286, "width": 250},
+            "GK": {"x": 142, "top": 260, "width": 250},
+            "LB": {"x": 452, "top": 26, "width": 306},
+            "CB": {"x": 449, "top": 318, "width": 290},
+            "RB": {"x": 463, "top": 494, "width": 342},
+            "DM/CM": {"x": 730, "top": 318, "width": 250},
+            "AM/W": {"x": 1017, "top": 268, "width": 306},
+            "ST": {"x": 1342, "top": 284, "width": 278},
         },
         "stamp": {"corner": "left", "dx": 66, "dy": 8, "size": 22, "room": 22},
     },
@@ -42,13 +42,13 @@ LAYOUTS = {
         "text": 28,
         "row": 34,
         "cards": {
-            "ST": {"x": 500, "top": 8, "width": 560, "flow": True},
-            "AM/W": {"x": 500, "top": 154, "width": 780, "flow": True},
-            "DM/CM": {"x": 500, "top": 300, "width": 560, "flow": True},
-            "LB": {"x": 168, "top": 460, "width": 308},
-            "CB": {"x": 514, "top": 460, "width": 312},
-            "RB": {"x": 844, "top": 460, "width": 298},
-            "GK": {"x": 500, "top": 721, "width": 560, "flow": True},
+            "ST": {"x": 500, "top": 18, "width": 560, "flow": True},
+            "AM/W": {"x": 500, "top": 210, "width": 780, "flow": True},
+            "DM/CM": {"x": 500, "top": 350, "width": 560, "flow": True},
+            "LB": {"x": 168, "top": 501, "width": 308},
+            "CB": {"x": 514, "top": 501, "width": 312},
+            "RB": {"x": 844, "top": 501, "width": 298},
+            "GK": {"x": 500, "top": 796, "width": 560, "flow": True},
         },
         "stamp": {"corner": "right", "dx": 6, "dy": -26, "size": 28, "room": 0},
     },
@@ -66,7 +66,23 @@ MINUTES_LAYOUT = {
 }
 
 
+# The gap chart. label_above puts the spot name over its line, for narrow pages.
+BIGGEST_GAP = "ST"
+GAP_SCALE = (30, 90)       # scores at the left and right ends of each line
+GAP_TICKS = [40, 60, 80]
+GAP_LAYOUT = {
+    style.WIDE: {"text": 26, "dot": 28, "label_above": False},
+    style.TALL: {"text": 30, "dot": 32, "label_above": True},
+}
+
+
 # ---------- reading the audit ----------
+
+def require(claim, words):
+    """Stop if something a chart says is no longer true."""
+    if not claim:
+        raise ValueError(f"No longer true in the data. {words}")
+
 
 def whole(number):
     """Round to a whole number, halves up."""
@@ -86,18 +102,6 @@ def person(row, prefix):
             "season_minutes": row[f"{prefix}_minutes_2026_27"]}
 
 
-def is_borderline(spot):
-    """True when any number is within the audit's margins of a cutoff."""
-    points, minutes = config.NEAR_CUTOFF_PERCENTILE, config.NEAR_CUTOFF_MINUTES
-    needed = config.AVAILABILITY_SHARE * spot["team_minutes"]
-    near = [abs(s["percentile"] - config.QUALITY_PERCENTILE) <= points for s in spot["starters"]]
-    near += [abs(s["season_minutes"] - needed) <= minutes for s in spot["starters"]]
-    if spot["backup"]:
-        near.append(abs(spot["backup"]["percentile"] - config.DEPTH_PERCENTILE) <= points)
-        near.append(abs(spot["backup"]["spot_minutes"] - config.DEPTH_MINUTES) <= minutes)
-    return any(near)
-
-
 def load_spots():
     """spot_audit.csv as a dictionary of spots, ready to draw."""
     audit = pd.read_csv(config.SPOT_AUDIT_FILE, encoding=config.ROLES_FILE_ENCODING)
@@ -112,22 +116,20 @@ def load_spots():
         if backup:
             backup["minutes_flagged"] = bool(row["depth_gap"]) and backup["spot_minutes"] < config.DEPTH_MINUTES
         spot = {"result": row["result"], "reasons": [config.GAP_LABELS[gap] for gap in gaps],
-                "starters": starters, "backup": backup, "team_minutes": row["team_league_minutes"],
-                **config.SPOT_LABELS[row["spot"]]}
-        spot["borderline"] = is_borderline(spot)
+                "starters": starters, "backup": backup,
+                "borderline": bool(row["borderline"]), **config.SPOT_LABELS[row["spot"]]}
         spots[row["spot"]] = spot
     return spots
 
 
 def words(spots):
     """Headline, subtitle and footer notes. Stops if the audit no longer backs the headline."""
-    left_back = spots[HEADLINE_SPOT]
-    starter, backup = left_back["starters"][0], left_back["backup"]
     priorities = [name for name, s in spots.items() if s["result"] == config.RESULT_TWO_PLUS_GAPS]
-    if priorities != [HEADLINE_SPOT] or not backup or not backup["minutes_flagged"]:
-        raise ValueError(f"The headline no longer matches the audit. Priority spots are {priorities}")
+    require(sorted(priorities) == sorted(PRIORITY_SPOTS), f"The Priority spots are {PRIORITY_SPOTS}, the audit has {priorities}")
+    for name in PRIORITY_SPOTS:
+        require(len(spots[name]["starters"]) == 1 and config.GAP_LABELS["quality_gap"] in spots[name]["reasons"],
+                f"{name} starts one player who scores below the league average")
 
-    share = whole(starter["season_minutes"] / left_back["team_minutes"] * 100)
     notes = ["Numbers show how well a player fits my definition of the role, "
              "compared with Premier League players.",
              f"Starters and first backup picked by {config.CURRENT_SEASON[:5]}{config.CURRENT_SEASON[-2:]} league minutes."]
@@ -137,10 +139,8 @@ def words(spots):
     if any(s["borderline"] for s in spots.values()):
         notes.append("Borderline means a player is close to a cutoff.")
 
-    return ("Left-back is United\u2019s biggest need",
-            f"{starter['short']} has played {share} percent of league minutes "
-            f"and his backup has {whole(backup['spot_minutes'])} {left_back['place']}",
-            notes)
+    return ("United need a left-back and a striker",
+            "Both spots start a player who scores below the league average", notes)
 
 
 # ---------- drawing ----------
@@ -228,7 +228,10 @@ def draw_card(ax, spot, center_x, top, width, size, row, flow=False, foot=0):
     used = name_offset + measure(backup_name)
     detail_below = bool(detail) and used + gap + measure(detail, detail_font) > inner
 
-    lines = 2 if flow else tag_below + len(spot["reasons"]) + len(spot["starters"]) + 1
+    reasons = " and ".join(r if i == 0 else r[0].lower() + r[1:] for i, r in enumerate(spot["reasons"]))
+    reasons_below = flow and label_width + 20 + measure(reasons) + gap + tag_width > inner
+
+    lines = 2 + reasons_below if flow else tag_below + len(spot["reasons"]) + len(spot["starters"]) + 1
     lines += detail_below
     strip = row + 10
     first_line = strip + size + 6
@@ -249,8 +252,11 @@ def draw_card(ax, spot, center_x, top, width, size, row, flow=False, foot=0):
                   edge=colors["tag"], line_width=0, zorder=3)
     write(tag_left + (10 if colors["tag"] else 0), tag_y, spot["result"], "body_bold")
     y += (row + 6) * tag_below
-    if flow and spot["reasons"]:
-        write(left + pad + label_width + 20, baseline, " and ".join(spot["reasons"]), color=colors["soft"])
+    if reasons_below:
+        write(left + pad, y, reasons, color=colors["soft"])
+        y += row
+    elif flow and reasons:
+        write(left + pad + label_width + 20, baseline, reasons, color=colors["soft"])
     elif not flow:
         for reason in spot["reasons"]:
             write(left + pad, y, reason, color=colors["soft"])
@@ -314,18 +320,12 @@ def draw_pitch_map(spots, canvas):
             place = layout["stamp"]
             corner = left if place["corner"] == "left" else right
             style.stamp(ax, corner + place["dx"], bottom + place["dy"], "Borderline", place["size"], angle=6)
-        if name == HEADLINE_SPOT:
+        if name in PRIORITY_SPOTS:
             style.pen_circle(ax, (left + right) / 2, (top + bottom) / 2, right - left + 36, bottom - top + 34)
     return fig, ax
 
 
 # ---------- minutes chart ----------
-
-def require(claim, words):
-    """Stop if something the chart says is no longer true."""
-    if not claim:
-        raise ValueError(f"No longer true in the data. {words}")
-
 
 def load_minutes():
     """Every current player with his group, and the minutes needed to be a regular."""
@@ -414,12 +414,86 @@ def draw_minutes(bands, team_minutes, needed, canvas):
     return fig, ax
 
 
+# ---------- gap to the top four ----------
+
+def load_gaps():
+    """Each spot's averages, furthest behind the top four first, and the top four's names."""
+    audit = pd.read_csv(config.SPOT_AUDIT_FILE, encoding=config.ROLES_FILE_ENCODING)
+    audit["gap"] = audit["united_average"] - audit["top_four_average"]
+    audit = audit.sort_values("gap", kind="stable")
+    require(audit["spot"].iloc[0] == BIGGEST_GAP and audit["gap"].iloc[0] < 0,
+            f"{BIGGEST_GAP} is the biggest gap to the top four")
+    scores = audit[["united_average", "league_average", "top_four_average"]]
+    require(scores.min().min() > GAP_SCALE[0] and scores.max().max() < GAP_SCALE[1], "Every score fits the scale")
+    clubs = [config.CLUB_NAMES[int(code)] for code in audit["top_four_clubs"].iloc[0].split("; ")]
+    return audit, clubs
+
+
+def draw_gaps(audit, clubs, canvas):
+    look = GAP_LAYOUT[canvas]
+    size, mark = look["text"], look["dot"]
+    notes = [f"The top four are {', '.join(clubs[:-1])} and {clubs[-1]}.",
+             f"The table is from {config.CHART_DATA_DAY}.",
+             "Left-back and right-back share one full-back average."]
+    fig, ax = style.new_chart(canvas)
+    y = style.header(ax, "00", "Striker is United\u2019s biggest gap to the top four",
+                     "Average score of the starters in each spot")
+    style.footer(ax, notes)
+    items = [(style.UNITED_RED, "United, Priority spots", "dot"), (style.TEXT, "United, other spots", "dot"),
+             (style.SOFT_TEXT, "League average", "marker"), (style.TEXT, "Top four average", "diamond")]
+    key_rows = [items[:2], items[2:]] if look["label_above"] else [items]
+    for row_items in key_rows:
+        y += 24
+        style.key(ax, canvas.margin, y, row_items)
+        y += 16
+
+    labels = [config.SPOT_LABELS[spot]["label"] for spot in audit["spot"]]
+    left = canvas.margin + mark / 2
+    if not look["label_above"]:
+        left = canvas.margin + max(style.text_width(ax, label, "headline", size + 4) for label in labels) + 40
+    right = canvas.width - canvas.margin - mark / 2
+    low, high = GAP_SCALE
+
+    def place(score):
+        return left + (score - low) / (high - low) * (right - left)
+
+    tick_y = y + size + 4
+    top, bottom = tick_y + 10, style.footer_top(ax, notes) - 8
+    for tick in GAP_TICKS:
+        style.text(ax, place(tick), tick_y, str(tick), color=style.SOFT_TEXT, ha="center")
+        ax.plot([place(tick)] * 2, [top, bottom], color=style.GRID, linewidth=1.5, zorder=1)
+
+    row = (bottom - top) / len(audit)
+    for i, (label, (_, spot)) in enumerate(zip(labels, audit.iterrows())):
+        middle = top + (i + 0.5) * row
+        united, league, best = spot["united_average"], spot["league_average"], spot["top_four_average"]
+        color = style.UNITED_RED if spot["result"] == config.RESULT_TWO_PLUS_GAPS else style.TEXT
+        label_y = middle - mark / 2 - 10 if look["label_above"] else middle + size * 0.35
+        style.text(ax, canvas.margin, label_y, label, "headline", size + 4)
+        ax.plot([left, right], [middle] * 2, color=style.GRID, linewidth=1.5, zorder=1)
+        ax.plot([place(united), place(best)], [middle] * 2, color=style.OTHER_GREY, linewidth=6, zorder=2)
+        style.box(ax, place(league) - 3, middle - mark / 2, 6, mark, fill=style.SOFT_TEXT,
+                  edge=style.SOFT_TEXT, line_width=0, zorder=3)
+        style.diamond(ax, place(best), middle, mark)
+        style.dot(ax, place(united), middle, mark, color, zorder=5)
+        # United's number sits above its marker and the top four's below, so they never meet
+        style.text(ax, place(united), middle - mark / 2 - 7, str(whole(united)), "number_bold", size, color, ha="center")
+        style.text(ax, place(best), middle + mark / 2 + size * 0.85 + 3, str(whole(best)), "number", size, ha="center")
+    return fig, ax
+
+
 def main():
     bands, team_minutes, needed, league_median = load_minutes()
     check_minutes_claims(bands, league_median)
     for canvas in MINUTES_LAYOUT:
         fig, ax = draw_minutes(bands, team_minutes, needed, canvas)
         for path in style.save(fig, ax, config.SQUAD_AUDIT_CHARTS_DIR, "squad_minutes"):
+            print(f"Saved {path}")
+
+    gaps, top_clubs = load_gaps()
+    for canvas in GAP_LAYOUT:
+        fig, ax = draw_gaps(gaps, top_clubs, canvas)
+        for path in style.save(fig, ax, config.SQUAD_AUDIT_CHARTS_DIR, "gap_to_top_four"):
             print(f"Saved {path}")
 
     spots = load_spots()
