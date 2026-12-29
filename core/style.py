@@ -72,8 +72,8 @@ class Canvas:
     line: int      # height of one footer line
 
 
-WIDE = Canvas("1600x1000", 1600, 1000, margin=50, min_text=22, footer_columns=2, headline=60, subtitle=30, line=30)
-TALL = Canvas("1080x1350", 1080, 1350, margin=40, min_text=28, footer_columns=1, headline=62, subtitle=29, line=37)
+WIDE = Canvas("1600x1000", 1600, 1000, margin=50, min_text=22, footer_columns=2, headline=60, subtitle=30, line=28)
+TALL = Canvas("1080x1350", 1080, 1350, margin=40, min_text=28, footer_columns=1, headline=62, subtitle=29, line=34)
 
 SMALL_SAMPLE = "small sample"  # shown instead of a score for players under 900 minutes
 

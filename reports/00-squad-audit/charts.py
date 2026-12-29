@@ -25,30 +25,30 @@ LAYOUTS = {
     style.WIDE: {
         "attack": "right",
         "text": 26,
-        "row": 33,
+        "row": 32,
         "cards": {
-            "GK": {"x": 152, "top": 258, "width": 250},
-            "LB": {"x": 449, "top": 30, "width": 306},
-            "CB": {"x": 449, "top": 292, "width": 290},
-            "RB": {"x": 463, "top": 484, "width": 342},
-            "DM/CM": {"x": 746, "top": 292, "width": 250},
-            "AM/W": {"x": 1050, "top": 242, "width": 306},
-            "ST": {"x": 1354, "top": 292, "width": 250},
+            "GK": {"x": 152, "top": 252, "width": 250},
+            "LB": {"x": 449, "top": 28, "width": 306},
+            "CB": {"x": 449, "top": 286, "width": 290},
+            "RB": {"x": 463, "top": 468, "width": 342},
+            "DM/CM": {"x": 746, "top": 286, "width": 250},
+            "AM/W": {"x": 1050, "top": 236, "width": 306},
+            "ST": {"x": 1354, "top": 286, "width": 250},
         },
         "stamp": {"corner": "left", "dx": 66, "dy": 8, "size": 22, "room": 22},
     },
     style.TALL: {
         "attack": "up",
         "text": 28,
-        "row": 35,
+        "row": 34,
         "cards": {
-            "ST": {"x": 500, "top": 14, "width": 560, "flow": True},
-            "AM/W": {"x": 500, "top": 163, "width": 780, "flow": True},
-            "DM/CM": {"x": 500, "top": 312, "width": 560, "flow": True},
-            "LB": {"x": 168, "top": 474, "width": 308},
-            "CB": {"x": 514, "top": 474, "width": 312},
-            "RB": {"x": 844, "top": 474, "width": 298},
-            "GK": {"x": 500, "top": 740, "width": 560, "flow": True},
+            "ST": {"x": 500, "top": 8, "width": 560, "flow": True},
+            "AM/W": {"x": 500, "top": 154, "width": 780, "flow": True},
+            "DM/CM": {"x": 500, "top": 300, "width": 560, "flow": True},
+            "LB": {"x": 168, "top": 460, "width": 308},
+            "CB": {"x": 514, "top": 460, "width": 312},
+            "RB": {"x": 844, "top": 460, "width": 298},
+            "GK": {"x": 500, "top": 721, "width": 560, "flow": True},
         },
         "stamp": {"corner": "right", "dx": 6, "dy": -26, "size": 28, "room": 0},
     },
@@ -118,7 +118,8 @@ def words(spots):
 
     share = whole(starter["season_minutes"] / left_back["team_minutes"] * 100)
     notes = ["Numbers show how well a player fits my definition of the role, "
-             "compared with Premier League players."]
+             "compared with Premier League players.",
+             f"Starters and first backup picked by {config.CURRENT_SEASON[:5]}{config.CURRENT_SEASON[-2:]} league minutes."]
     if any(p["small_sample"] and not p.get("minutes_flagged")
            for s in spots.values() for p in [*s["starters"], s["backup"]] if p):
         notes.append(style.small_sample_note())
