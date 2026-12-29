@@ -31,7 +31,7 @@ Striker is the biggest gap. United score 40 there and the top four average 79. C
 
 ## What the scores can't show
 - **United had two very different halves.** My scores cover league matches from all of 2026. From 1 January to the end of last season, United took 41 points from 19 games, the most in the league. This season they have 11 from 14 and were 19th on 6 December.
-- **They create chances but don't finish enough of them.** United rank 5th for expected goals this season but joint 11th for goals, with 18 from 24.2 expected. That supports a striker search.
+- **They create chances but don't finish enough of them.** United rank 5th for expected goals this season but joint 11th for goals, with 18 from 24.2 expected. The misses are spread across the team, and Mbeumo, Amad and Mount are furthest below their expected goals. A new striker would only fix part of that.
 - **They defend badly as a team.** United have allowed the second most expected goals in the league this season. My scores judge players one at a time, so they miss this.
 - **A high score isn't the same as being better.** It means a player fits my definition of the role. It doesn't mean United are better than the top four there.
 

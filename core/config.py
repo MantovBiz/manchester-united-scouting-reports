@@ -377,6 +377,20 @@ STRESS_TEST_ALPHA = [1, 1, 1]
 STRESS_TEST_TOP_N = 3
 STRESS_TEST_TIE_DECIMALS = 9  # weighted scores equal to this many decimals are tied
 
+# ---- File 02, striker search ----
+STRIKER_DIR = PROJECT_ROOT / "reports" / "02-striker"
+STRIKER_RANKING_FILE = STRIKER_DIR / "striker_ranking.csv"
+STRIKER_ROLE = "ST"
+
+# Overall score weights, in stress test order. They add up to 1.
+STRIKER_WEIGHTS = {"finish": 0.4, "get_chances": 0.2, "link_play": 0.2, "run": 0.2}
+STRIKER_STRESS_TEST_ALPHA = [1, 1, 1, 1]
+
+# Ranked strikers need AVAILABILITY_SHARE of their club's league minutes this season
+STRIKER_REFERENCES = ["Cunha", "Zirkzee", "Šeško"]   # United players, shown but not ranked
+STRIKER_JUST_MISSED = ["Solanke", "Strand Larsen"]   # listed, not ranked
+UNLIKELY_SELLERS = [3, 43, 14]                       # Arsenal, Man City, Liverpool
+
 # ---- Step 7: charts ----
 FONTS_DIR = PROJECT_ROOT / "assets" / "fonts"
 SQUAD_AUDIT_CHARTS_DIR = SQUAD_AUDIT_DIR / "charts"
@@ -405,8 +419,9 @@ DISPLAY_NAMES = {
 }
 
 # Club names by team code, from the source teams.csv
-CLUB_NAMES = {3: "Arsenal", 4: "Newcastle", 7: "Aston Villa", 14: "Liverpool", 31: "Crystal Palace",
-              36: "Brighton", 43: "Man City", 91: "Bournemouth"}
+CLUB_NAMES = {1: "Man Utd", 2: "Leeds", 3: "Arsenal", 4: "Newcastle", 6: "Spurs", 7: "Aston Villa",
+              11: "Everton", 14: "Liverpool", 17: "Nott'm Forest", 31: "Crystal Palace", 36: "Brighton",
+              43: "Man City", 54: "Fulham", 88: "Hull City", 91: "Bournemouth", 94: "Brentford"}
 
 # Plain names for the audit spots. place finishes "90 min ..."
 SPOT_LABELS = {

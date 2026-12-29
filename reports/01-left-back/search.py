@@ -10,17 +10,16 @@ Run from the project root, after core.percentiles, with
 import sys
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 
 # The folder name can't be imported as a package, so make core importable
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from core import config, percentiles  # noqa: E402
+from core.search import (  # noqa: E402
+    RUN_PCTLS, TOP_N_SHARE, add_run_score, add_run_stats, run_comparison_group, stress_test)
 
 SCORES = ["defend", "attack", "run"]  # same order as STRESS_TEST_ALPHA
-RUN_PCTLS = [s + config.PERCENTILE_SUFFIX for s in config.RUN_STATS]
-TOP_N_SHARE = f"top_{config.STRESS_TEST_TOP_N}_share"
 
 
 # ---------- loading ----------
@@ -28,11 +27,7 @@ TOP_N_SHARE = f"top_{config.STRESS_TEST_TOP_N}_share"
 def load_full_backs():
     """Every FB in role_percentiles.csv with his current-season run stats."""
     players = pd.read_csv(config.ROLE_PERCENTILES_FILE, encoding=config.ROLES_FILE_ENCODING)
-    full_backs = players[players["final_role"] == config.SEARCH_ROLE]
-
-    seasons = pd.read_csv(config.PLAYER_SEASONS_FILE)
-    current = seasons.loc[seasons["season"] == config.CURRENT_SEASON, ["player_code", *config.RUN_STATS]]
-    return full_backs.merge(current, on="player_code", how="left", validate="one_to_one")
+    return add_run_stats(players[players["final_role"] == config.SEARCH_ROLE])
 
 
 def load_candidates():
@@ -68,11 +63,6 @@ def match_players(wanted, full_backs):
 
 # ---------- scoring ----------
 
-def run_comparison_group(full_backs):
-    """FB ranking pool players with enough current-season minutes."""
-    return full_backs[full_backs["in_ranking_pool"] & (full_backs["minutes_2026_27"] >= config.RUN_MIN_MINUTES)]
-
-
 def add_scores(rows, run_group):
     """Add defend, attack, run and overall to each row."""
     rows = rows.copy()
@@ -81,16 +71,7 @@ def add_scores(rows, run_group):
     rows["defend"] = rows[config.SEARCH_DEFEND_PARTS].mean(axis=1, skipna=False)
     rows["attack"] = rows[config.SEARCH_ATTACK_PARTS].mean(axis=1, skipna=False)
 
-    enough_minutes = rows["minutes_2026_27"] >= config.RUN_MIN_MINUTES
-    for stat, pctl in zip(config.RUN_STATS, RUN_PCTLS):
-        rows[pctl] = percentiles.percentile_against(run_group[stat], rows[stat], stat in config.LOWER_IS_BETTER)
-        rows[pctl] = rows[pctl].where(enough_minutes)
-
-    # Average whatever run stats exist. All three missing leaves run missing.
-    rows["run"] = rows[RUN_PCTLS].mean(axis=1, skipna=True)
-    rows["missing_run_stats"] = [
-        "; ".join(s for s in config.RUN_STATS if pd.isna(row[s])) or pd.NA for _, row in rows.iterrows()
-    ]
+    rows = add_run_score(rows, run_group)
     rows["overall"] = rows[SCORES].mean(axis=1, skipna=False)
     return rows
 
@@ -109,36 +90,6 @@ def add_eligibility(rows):
     rows["eligible"] = (rows["age"] <= config.MAX_AGE).fillna(False).astype(bool) & ~rows["is_reference"]
     rows["shortlistable"] = rows["eligible"] & rows["run"].notna()
     return rows
-
-
-# ---------- stress test ----------
-
-def stress_test(players):
-    """Rank players under random weights.
-
-    Returns first-place and top N shares per player, plus how many weight
-    sets had a tie for first and a tie across the top N cutoff. A player's
-    place is 1 plus the number of players strictly above him, so tied
-    players share the better place and all of them are counted.
-    """
-    if players[SCORES].isna().any().any():
-        raise ValueError("Stress test players need defend, attack and run scores")
-    rng = np.random.default_rng(config.STRESS_TEST_SEED)
-    weights = rng.dirichlet(config.STRESS_TEST_ALPHA, size=config.STRESS_TEST_SETS)
-
-    # One row per weight set, one column per player
-    totals = (weights @ players[SCORES].to_numpy().T).round(config.STRESS_TEST_TIE_DECIMALS)
-    places = 1 + (totals[:, None, :] > totals[:, :, None]).sum(axis=2)
-
-    first, top_n = places == 1, places <= config.STRESS_TEST_TOP_N
-    shares = pd.DataFrame({
-        "player_code": players["player_code"].to_numpy(),
-        "first_share": first.mean(axis=0) * 100,
-        TOP_N_SHARE: top_n.mean(axis=0) * 100,
-    })
-    first_ties = int((first.sum(axis=1) > 1).sum())
-    top_n_ties = int((top_n.sum(axis=1) > config.STRESS_TEST_TOP_N).sum())
-    return shares, first_ties, top_n_ties
 
 
 # ---------- main ----------
@@ -160,7 +111,7 @@ def build_ranking():
     for score in margins:
         rows[f"{score}_margin_over_shaw"] = rows[score] - shaw[score]
 
-    shares, first_ties, top_n_ties = stress_test(rows[rows["shortlistable"]])
+    shares, first_ties, top_n_ties = stress_test(rows[rows["shortlistable"]], SCORES, config.STRESS_TEST_ALPHA)
     rows = rows.merge(shares, on="player_code", how="left", validate="one_to_one")
 
     # Rank only the players who can be shortlisted
