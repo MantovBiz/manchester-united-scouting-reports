@@ -279,3 +279,30 @@ NEAR_CUTOFF_MINUTES = 10
 NEAR_CUTOFF_PERCENTILE = 2
 
 UNDER_MINUTES_FLAG = MIN_MINUTES  # flag anyone under 900 window minutes
+
+# ---- Step 6: File 01, left-back search ----
+LEFT_BACK_DIR = PROJECT_ROOT / "reports" / "01-left-back"
+LEFT_BACK_CANDIDATES_FILE = MANUAL_DIR / "left_back_candidates.csv"
+LEFT_BACK_RANKING_FILE = LEFT_BACK_DIR / "left_back_ranking.csv"
+
+SEARCH_ROLE = "FB"
+REFERENCE_PLAYER = {"web_name": "Shaw", "team_code": UNITED_TEAM_CODE}
+
+# FB template parts behind each score. More than one part means the average.
+SEARCH_DEFEND_PARTS = ["stop_wingers", "win_ball_back"]
+SEARCH_ATTACK_PARTS = ["width_in_attack"]
+
+# Run stats, from CURRENT_SEASON only because 2025-26 never recorded them
+RUN_STATS = ["number_of_sprints_p90", "sprinting_distance_p90", "top_speed_max"]
+RUN_MIN_MINUTES = 300  # CURRENT_SEASON minutes needed for a run score
+
+# Eligible means this age or younger on this date
+MAX_AGE = 27
+AGE_DATE = "2027-01-01"
+
+# Stress test. One Dirichlet value each for defend, attack and run.
+STRESS_TEST_SETS = 5000
+STRESS_TEST_SEED = 42
+STRESS_TEST_ALPHA = [1, 1, 1]
+STRESS_TEST_TOP_N = 3
+STRESS_TEST_TIE_DECIMALS = 9  # weighted scores equal to this many decimals are tied
