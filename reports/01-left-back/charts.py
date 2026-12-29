@@ -27,10 +27,14 @@ FIRST_MOST_OFTEN = "De Cuyper"
 TOP_SHARE = f"top_{config.STRESS_TEST_TOP_N}_share"
 STRESS_TEST_ROWS = 9
 
-# Sizes in pixels for each canvas
+# Sizes in pixels for each canvas. club_below puts the club and age under the
+# name, for panels too narrow to fit everything on one line.
+OVERALL_SIZE = 46
 SHORTLIST_LAYOUT = {
-    style.WIDE: {"columns": 2, "name": 36, "text": 26, "row": 50, "bar": 28, "gap_x": 60, "gap_y": 26},
-    style.TALL: {"columns": 1, "name": 36, "text": 28, "row": 41, "bar": 26, "gap_x": 0, "gap_y": 20},
+    style.WIDE: {"columns": 2, "name": 36, "text": 26, "row": 48, "bar": 28,
+                 "gap_x": 60, "gap_y": 22, "club_below": True},
+    style.TALL: {"columns": 1, "name": 36, "text": 28, "row": 38, "bar": 25,
+                 "gap_x": 0, "gap_y": 14, "club_below": False},
 }
 STRESS_LAYOUT = {
     style.WIDE: {"text": 28, "bar": 44, "note": 420},
@@ -56,7 +60,7 @@ def require(claim, words):
 # ---------- reading and checking ----------
 
 def load():
-    """The ranking, Shaw's row, and the four picks with their scores."""
+    """The ranking, Shaw's row, and the four picks with their scores, best overall first."""
     ranking = pd.read_csv(config.LEFT_BACK_RANKING_FILE, encoding=config.ROLES_FILE_ENCODING)
     picks = pd.read_csv(config.FEASIBILITY_FILE, encoding=config.ROLES_FILE_ENCODING)
     reference = ranking[ranking["is_reference"]]
@@ -66,12 +70,20 @@ def load():
         ranking, left_on=["web_name", "team_code"], right_on=["web_name", "current_team_code"],
         how="left", validate="one_to_one")
     require(matched["overall"].notna().all(), "Every pick is in the ranking")
+    matched = matched.sort_values("overall", ascending=False, kind="stable", ignore_index=True)
     return ranking, reference.iloc[0], matched
 
 
 def check_shortlist(picks, shaw):
     require(len(picks) == 4, "There are four picks")
     beats_all = [p["web_name"] for _, p in picks.iterrows() if all(p[a] > shaw[a] for a in AREAS)]
+    for player in [shaw, *(p for _, p in picks.iterrows())]:
+        first_two = (player["stop_wingers"] + player["win_ball_back"]) / 2
+        require(abs(player["defend"] - first_two) < 1e-6,
+                f"Defending is the average of the first two bars for {player['web_name']}")
+        average = (player["defend"] + player["attack"] + player["run"]) / 3
+        require(abs(player["overall"] - average) < 1e-6,
+                f"Overall is the average of defending, attacking and running for {player['web_name']}")
     require(beats_all == [BUDGET_PICK], f"{BUDGET_PICK} is the only pick who beats Shaw in every area")
 
 
@@ -95,23 +107,41 @@ def check_stress_test(ranking, picks):
 
 # ---------- chart 1, the shortlist ----------
 
+def heading_height(look):
+    """Space above the first bar in a panel."""
+    return look["name"] + (look["text"] + 28 if look["club_below"] else 20)
+
+
 def draw_panel(ax, player, shaw, x, y, width, look):
-    """One pick. Name, club, age and tag, then a bar for each area."""
+    """One pick. Name, club, age, tag and overall score, then a bar for each area."""
     size = look["text"]
     name = full_name(player["web_name"])
     style.text(ax, x, y + look["name"], name, "headline", look["name"])
-    detail_x = x + style.text_width(ax, name, "headline", look["name"]) + 16
-    style.text(ax, detail_x, y + look["name"], f"{config.CLUB_NAMES[player['team_code']]}, {int(player['age'])}",
-               size=size, color=style.SOFT_TEXT)
-
+    name_width = style.text_width(ax, name, "headline", look["name"])
+    baseline = y + look["name"]
+    club = f"{config.CLUB_NAMES[player['team_code']]}, {int(player['age'])}"
     tag_width = style.text_width(ax, player["pick"], "body_bold", size) + 24
-    style.box(ax, x + width - tag_width, y + look["name"] - size, tag_width, size * 1.35, edge=style.TEXT, line_width=2)
-    style.text(ax, x + width - 12, y + look["name"], player["pick"], "body_bold", size, ha="right", zorder=4)
+
+    # Overall score, the biggest number in the panel, at the right edge
+    overall = str(whole(player["overall"]))
+    style.text(ax, x + width, baseline + 2, overall, "number_bold", OVERALL_SIZE, ha="right")
+    overall_left = x + width - style.text_width(ax, overall, "number_bold", OVERALL_SIZE) - 12
+    style.text(ax, overall_left, baseline, "Overall", "body_bold", size, ha="right")
+    overall_left -= style.text_width(ax, "Overall", "body_bold", size)
+
+    if look["club_below"]:
+        tag_left = x + name_width + 18
+        style.text(ax, x, baseline + size + 10, club, size=size, color=style.SOFT_TEXT)
+    else:
+        tag_left = overall_left - 24 - tag_width
+        style.text(ax, x + name_width + 16, baseline, club, size=size, color=style.SOFT_TEXT)
+    style.box(ax, tag_left, baseline - size, tag_width, size * 1.35, edge=style.TEXT, line_width=2)
+    style.text(ax, tag_left + 12, baseline, player["pick"], "body_bold", size, zorder=4)
 
     bar_left = x + max(style.text_width(ax, label, size=size) for label in AREAS.values()) + 18
     bar_right = x + width - 56
     scale = (bar_right - bar_left) / 100
-    top = y + look["name"] + 22
+    top = y + heading_height(look)
     for area, label in AREAS.items():
         middle = top + look["row"] / 2
         bar_top = middle - look["bar"] / 2
@@ -131,13 +161,14 @@ def draw_shortlist(picks, shaw, canvas):
     look = SHORTLIST_LAYOUT[canvas]
     day = pd.Timestamp(config.AGE_DATE)
     notes = ["Scores are out of 100, compared with Premier League full-backs.",
+             "Overall averages defending (the first two bars), attacking and running.",
              f"Ages on {day.day} {day:%B %Y}."]
     fig, ax = style.new_chart(canvas)
     y = style.header(ax, "01", "Four ways to replace Luke Shaw",
                      f"{full_name(BUDGET_PICK)} is the only one who beats him in every area")
     style.footer(ax, notes)
     style.key(ax, canvas.margin, y + 24, [
-        (style.UNITED_RED, "Shaw\u2019s score", "marker"),
+        (style.UNITED_RED, f"Shaw\u2019s score, {whole(shaw['overall'])} overall", "marker"),
         (style.RECOMMENDED_BLUE, "Beats Shaw", "bar"),
         (style.OTHER_GREY, "Below Shaw", "bar"),
     ])
@@ -146,14 +177,14 @@ def draw_shortlist(picks, shaw, canvas):
     columns, rows = look["columns"], -(-len(picks) // look["columns"])
     width = (canvas.width - 2 * canvas.margin - look["gap_x"] * (columns - 1)) / columns
     height = (bottom - top - look["gap_y"] * (rows - 1)) / rows
-    needed = look["name"] + 22 + look["row"] * len(AREAS)
+    needed = heading_height(look) + look["row"] * len(AREAS)
     if needed > height:
         raise ValueError(f"A panel needs {needed}px and has {height:.0f}px")
     for i, (_, player) in enumerate(picks.iterrows()):
         x = canvas.margin + (i % columns) * (width + look["gap_x"])
         panel_y = top + (i // columns) * (height + look["gap_y"])
         ax.plot([x, x + width], [panel_y, panel_y], color=style.GRID, linewidth=1.5)
-        draw_panel(ax, player, shaw, x, panel_y + (height - needed) / 2 + 6, width, look)
+        draw_panel(ax, player, shaw, x, panel_y + (height - needed) / 2 + 3, width, look)
     return fig, ax
 
 
@@ -167,8 +198,9 @@ def draw_stress_test(ranking, picks, canvas):
     notes = [f"{BUDGET_PICK} is my budget pick. He is the best at stopping wingers, "
              "but not at defending overall, attacking or running."]
     fig, ax = style.new_chart(canvas)
-    y = style.header(ax, "01", f"{STEADIEST} holds up best when the weights change",
-                     f"How often each left-back finished in the top three across {config.STRESS_TEST_SETS:,} random weightings")
+    y = style.header(ax, "01", f"{STEADIEST} holds up best when priorities change",
+                     "How often each left-back made the top three when I changed "
+                     f"what matters most {config.STRESS_TEST_SETS:,} times")
     style.footer(ax, notes)
     style.key(ax, canvas.margin, y + 24, [
         (style.RECOMMENDED_BLUE, "My shortlist", "bar"),
@@ -193,7 +225,7 @@ def draw_stress_test(ranking, picks, canvas):
 
     # The note sits beside the two shortest bars
     note = style.wrap_evenly(ax, f"{full_name(FIRST_MOST_OFTEN)} finished first most often, "
-                                 f"in {whole(first)} percent of weightings.", look["note"], size=size)
+                                 f"in {whole(first)} percent of tests.", look["note"], size=size)
     step = size + 8
     note_x = canvas.width - canvas.margin - look["note"]
     note_y = bottom - row - (len(note) * step) / 2 + size
