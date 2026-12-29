@@ -1,6 +1,6 @@
 # Scouting Philosophy
 
-These are my decisions for every report in this series. I wrote them before looking at any role rankings, so the results can't bend my rules. I tested a few single stats along the way to check they were fair.
+These are my decisions for every report in this series. I wrote the first version before looking at any role rankings. When I changed a rule after seeing results, I say so and explain why. I tested a few single stats along the way to check they were fair.
 
 ## Time window
 I use every Premier League match from 1 January 2026 onward. That covers the second half of 2025-26 and all of 2026-27 so far.
