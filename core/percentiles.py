@@ -2,7 +2,8 @@
 
 Combines each player's seasons, works out the stats in his role template,
 turns each stat into a percentile against the ranking pool for his role,
-then averages stats into part scores and parts into an overall score.
+then averages stats into part scores and takes the weighted average of the
+parts as an overall score.
 
 Run from the project root with
     python -m core.percentiles
@@ -33,8 +34,8 @@ def template_stats():
     """Every stat column used by any role, in template order, without repeats."""
     stats = []
     for parts in config.ROLE_TEMPLATES.values():
-        for part_stats in parts.values():
-            stats += [s for s in part_stats if s not in stats]
+        for part in parts.values():
+            stats += [s for s in part["stats"] if s not in stats]
     return stats
 
 
@@ -92,11 +93,11 @@ def score_parts(rows, pool, role):
     """
     rows = rows.copy()
     missing = {i: [] for i in rows.index}
-    part_columns = []
+    part_columns, weights = [], []
 
-    for part, stats in config.ROLE_TEMPLATES[role].items():
+    for part, template in config.ROLE_TEMPLATES[role].items():
         pct_columns = []
-        for stat in stats:
+        for stat in template["stats"]:
             pct_col = stat + config.PERCENTILE_SUFFIX
             rows[pct_col] = percentile_against(
                 pool[stat], rows[stat], stat in config.LOWER_IS_BETTER
@@ -110,9 +111,11 @@ def score_parts(rows, pool, role):
         for i in rows.index[rows[col].isna()]:
             missing[i].append(f"whole part {part}")
         part_columns.append(col)
+        weights.append(template["weight"])
 
-    # A missing part leaves the overall score missing
-    rows["overall_score"] = rows[part_columns].mean(axis=1, skipna=False)
+    # Weighted average of the parts. A missing part leaves the overall score missing.
+    weighted = rows[part_columns] * weights
+    rows["overall_score"] = weighted.sum(axis=1, skipna=False) / sum(weights)
     rows["missing_stats"] = pd.Series({i: "; ".join(m) for i, m in missing.items()}).replace("", pd.NA)
     return rows
 

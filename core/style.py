@@ -12,6 +12,7 @@ import matplotlib
 
 matplotlib.use("Agg")  # draw to files, no window needed
 import matplotlib.pyplot as plt  # noqa: E402
+import pandas as pd  # noqa: E402
 from matplotlib.font_manager import FontProperties  # noqa: E402
 from matplotlib.patches import Rectangle  # noqa: E402
 
@@ -71,6 +72,8 @@ class Canvas:
 WIDE = Canvas("1600x1000", 1600, 1000, margin=50, min_text=22, headline=60, subtitle=30, line=30)
 TALL = Canvas("1080x1350", 1080, 1350, margin=40, min_text=28, headline=62, subtitle=29, line=37)
 
+SMALL_SAMPLE = "small sample"  # shown instead of a score for players under 900 minutes
+
 BANNED_CHARACTERS = "\u2014;:"  # em dash, semicolon, colon
 
 
@@ -96,6 +99,26 @@ def text(ax, x, y, words, font="body", size=None, color=TEXT, ha="left", va="bas
         raise ValueError(f"Banned punctuation in chart text '{words}'")
     return ax.text(x, y, words, fontproperties=FONTS[font], fontsize=size * 72 / DPI,
                    color=color, ha=ha, va=va, **kwargs)
+
+
+def text_width(ax, words, font="body", size=None):
+    """How many pixels wide some text would be, without leaving it on the chart."""
+    trial = text(ax, 0, 0, words, font, size)
+    width = trial.get_window_extent(ax.figure.canvas.get_renderer()).width
+    trial.remove()
+    return width
+
+
+def score_words(percentile, small_sample):
+    """What a chart shows for a player's score. Small samples never show a number."""
+    return SMALL_SAMPLE if small_sample else str(int(percentile + 0.5))
+
+
+def small_sample_note():
+    """Footer line that explains the small sample label."""
+    start = pd.Timestamp(config.WINDOW_START_UTC)
+    return (f"{SMALL_SAMPLE.capitalize()} means under {config.UNDER_MINUTES_FLAG} league minutes "
+            f"since {start.day} {start:%B %Y}.")
 
 
 def box(ax, x, y, width, height, fill=PAPER, edge=GRID, line_width=1.5, zorder=2):

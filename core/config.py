@@ -193,43 +193,105 @@ DERIVED_PERCENTAGES = {
     "final_third_pass_share": ("final_third_passes", ["accurate_passes_ft"]),
 }
 
-# Role templates from SCOUTING_PHILOSOPHY.md. role: {part: [stat columns]}.
+# Role templates from SCOUTING_PHILOSOPHY.md. role: {part: {weight, stats}}.
+# The overall score is the weighted average of the parts, so only the ratio
+# between weights in a role matters. AM/W is the only role with unequal parts.
 # Columns ending in _p90 are per 90 values, the rest are DERIVED_PERCENTAGES.
 ROLE_TEMPLATES = {
     "FB": {
-        "stop_wingers": ["tackles_total_padj_p90", "ground_duels_won_percent", "dribbled_past_padj_p90"],
-        "win_ball_back": ["interceptions_padj_p90", "recoveries_padj_p90"],
-        "width_in_attack": [
-            "accurate_crosses_p90",
-            "chances_created_p90",
-            "touches_opposition_box_p90",
-            "final_third_passes_p90",
-        ],
+        "stop_wingers": {
+            "weight": 1,
+            "stats": [
+                "tackles_total_padj_p90",
+                "ground_duels_won_percent",
+                "dribbled_past_padj_p90",
+            ],
+        },
+        "win_ball_back": {"weight": 1, "stats": ["interceptions_padj_p90", "recoveries_padj_p90"]},
+        "width_in_attack": {
+            "weight": 1,
+            "stats": [
+                "accurate_crosses_p90",
+                "chances_created_p90",
+                "touches_opposition_box_p90",
+                "final_third_passes_p90",
+            ],
+        },
     },
     "CB": {
-        "win_duels": ["duels_won_percent", "aerial_duels_won_padj_p90", "dribbled_past_padj_p90"],
-        "read_danger": ["tackles_total_padj_p90", "interceptions_padj_p90", "recoveries_padj_p90"],
-        "play_out": ["accurate_passes_adj_p90", "accurate_passes_percent"],
+        "win_duels": {
+            "weight": 1,
+            "stats": [
+                "duels_won_percent",
+                "aerial_duels_won_padj_p90",
+                "dribbled_past_padj_p90",
+            ],
+        },
+        "read_danger": {
+            "weight": 1,
+            "stats": [
+                "tackles_total_padj_p90",
+                "interceptions_padj_p90",
+                "recoveries_padj_p90",
+            ],
+        },
+        "play_out": {"weight": 1, "stats": ["accurate_passes_adj_p90", "accurate_passes_percent"]},
     },
     "DM/CM": {
-        "win_ball_back": ["tackles_total_padj_p90", "interceptions_padj_p90", "recoveries_padj_p90"],
-        "win_battles": ["duels_won_percent", "aerial_duels_won_padj_p90", "dribbled_past_padj_p90"],
-        "use_ball": ["accurate_passes_p90", "final_third_passes_p90", "final_third_pass_share"],
+        "win_ball_back": {
+            "weight": 1,
+            "stats": [
+                "tackles_total_padj_p90",
+                "interceptions_padj_p90",
+                "recoveries_padj_p90",
+            ],
+        },
+        "win_battles": {
+            "weight": 1,
+            "stats": [
+                "duels_won_percent",
+                "aerial_duels_won_padj_p90",
+                "dribbled_past_padj_p90",
+            ],
+        },
+        "use_ball": {
+            "weight": 1,
+            "stats": [
+                "accurate_passes_p90",
+                "accurate_passes_percent",
+                "final_third_passes_p90",
+                "final_third_pass_share",
+            ],
+        },
     },
     "AM/W": {
-        "create_chances": ["chances_created_p90", "xa_p90", "accurate_crosses_p90"],
-        "threaten_goal": ["xg_p90", "total_shots_p90", "touches_opposition_box_p90"],
-        "work_off_ball": ["recoveries_padj_p90", "duels_won_percent"],
+        "create_chances": {
+            "weight": 0.4,
+            "stats": [
+                "chances_created_p90",
+                "xa_p90",
+                "accurate_crosses_p90",
+            ],
+        },
+        "threaten_goal": {
+            "weight": 0.4,
+            "stats": [
+                "xg_p90",
+                "total_shots_p90",
+                "touches_opposition_box_p90",
+            ],
+        },
+        "work_off_ball": {"weight": 0.2, "stats": ["recoveries_padj_p90", "duels_won_percent"]},
     },
     "ST": {
-        "get_chances": ["xg_p90", "touches_opposition_box_p90", "total_shots_p90"],
-        "finish": ["goals_p90", "xgot_p90"],
-        "link_play": ["chances_created_p90", "aerial_duels_won_p90"],
+        "get_chances": {"weight": 1, "stats": ["xg_p90", "touches_opposition_box_p90", "total_shots_p90"]},
+        "finish": {"weight": 1, "stats": ["goals_p90", "xgot_p90"]},
+        "link_play": {"weight": 1, "stats": ["chances_created_p90", "aerial_duels_won_p90"]},
     },
     "GK": {
-        "stop_shots": ["goals_prevented_p90"],
-        "control_box": ["high_claim_p90"],
-        "start_attacks": ["gk_accurate_passes_p90"],
+        "stop_shots": {"weight": 1, "stats": ["goals_prevented_p90"]},
+        "control_box": {"weight": 1, "stats": ["high_claim_p90"]},
+        "start_attacks": {"weight": 1, "stats": ["gk_accurate_passes_p90"]},
     },
 }
 

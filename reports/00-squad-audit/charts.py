@@ -25,6 +25,7 @@ HEADLINE_SPOT = "LB"
 
 # Where each card sits. x and y are the card's center as a share of the pitch.
 # starters_across puts starters side by side to keep a card short.
+# stamp is where a Borderline stamp goes, below the card or a pixel offset from its center.
 LAYOUTS = {
     style.WIDE: {
         "attack": "right",
@@ -38,21 +39,21 @@ LAYOUTS = {
             "AM/W": {"x": 0.7047, "y": 0.5, "width": 270},
             "ST": {"x": 0.9007, "y": 0.5, "width": 270},
         },
-        "stamp_offset": (0, 118),
+        "stamps": {},
     },
     style.TALL: {
         "attack": "up",
         "row": 35,
         "cards": {
-            "ST": {"x": 0.5, "y": 0.0974, "width": 320},
-            "AM/W": {"x": 0.5, "y": 0.2895, "width": 840, "starters_across": 3},
-            "DM/CM": {"x": 0.5, "y": 0.4811, "width": 560, "starters_across": 2},
-            "LB": {"x": 0.168, "y": 0.6726, "width": 318},
-            "CB": {"x": 0.5, "y": 0.6726, "width": 318},
-            "RB": {"x": 0.832, "y": 0.6726, "width": 318},
-            "GK": {"x": 0.5, "y": 0.8842, "width": 320},
+            "ST": {"x": 0.5, "y": 0.0936, "width": 440},
+            "AM/W": {"x": 0.5, "y": 0.2781, "width": 840, "starters_across": 3},
+            "DM/CM": {"x": 0.5, "y": 0.4626, "width": 560, "starters_across": 2},
+            "LB": {"x": 0.168, "y": 0.6658, "width": 318},
+            "CB": {"x": 0.5, "y": 0.6471, "width": 318},
+            "RB": {"x": 0.832, "y": 0.6658, "width": 318},
+            "GK": {"x": 0.5, "y": 0.8877, "width": 320},
         },
-        "stamp_offset": (310, 0),
+        "stamps": {"ST": (350, 0), "AM/W": (304, 22)},
     },
 }
 
@@ -68,8 +69,8 @@ def person(row, prefix):
     """One player from spot_audit.csv, or None if the slot is empty."""
     if pd.isna(row[f"{prefix}_name"]):
         return None
-    star = "*" if row[f"{prefix}_under_900"] in (True, "True") else ""
-    return {"name": row[f"{prefix}_name"] + star,
+    return {"name": row[f"{prefix}_name"],
+            "small_sample": row[f"{prefix}_under_900"] in (True, "True"),
             "percentile": row[f"{prefix}_percentile"],
             "spot_minutes": row[f"{prefix}_spot_minutes"],
             "season_minutes": row[f"{prefix}_minutes_2026_27"]}
@@ -111,20 +112,19 @@ def words(spots):
 
     starter = left_back["starters"][0]
     share = whole(starter["season_minutes"] / left_back["team_minutes"] * 100)
-    start = pd.Timestamp(config.WINDOW_START_UTC)
     notes = ["Numbers are percentiles against Premier League players in the same role.",
-             f"* Under {config.UNDER_MINUTES_FLAG} league minutes since {start.day} {start:%B %Y}."]
+             style.small_sample_note()]
 
-    # Anyone shown in two spots with two different scores needs a note
+    # Anyone shown in two spots with two visible scores needs a note
     seen = {}
     for s in spots.values():
         for p in [*s["starters"], s["backup"]]:
-            if p:
-                seen.setdefault(p["name"].rstrip("*"), set()).add(p["percentile"])
+            if p and not p["small_sample"]:
+                seen.setdefault(p["name"], set()).add(p["percentile"])
     for name in [n for n, scores in seen.items() if len(scores) > 1]:
         notes.append(f"{name} has two scores because each role is rated separately.")
     if any(s["borderline"] for s in spots.values()):
-        notes.append("Borderline means a player is right at a cutoff.")
+        notes.append("Borderline means a player is close to a cutoff.")
 
     return ("Left-back is United's biggest need",
             f"{starter['name']} has played {share} percent of league minutes and has no real backup",
@@ -159,18 +159,27 @@ def draw_pitch(ax, x, y, width, height, attack):
                         edgecolor=style.GRID, linewidth=2, zorder=1))
 
 
-def text_width(ax, label):
-    return label.get_window_extent(ax.figure.canvas.get_renderer()).width
-
-
 def draw_card(ax, name, spot, center_x, center_y, width, row, starters_across=1):
-    """One spot. Result strip, reason, starters, then the backup."""
+    """One spot. Result strip, reason, starters, then the backup. Returns the card height."""
     size, pad = ax.canvas_size.min_text, 14
     strip = row + 10
-    starter_rows = -(-len(spot["starters"]) // starters_across)
-    lines = bool(spot["reason"]) + starter_rows + 1
+    inner = width - 2 * pad
+    side_by_side = starters_across > 1
+
+    # Backup line. His score drops to a second line when it doesn't fit beside his name.
+    backup = spot["backup"]
+    backup_name = backup["name"] if backup else "None"
+    backup_score = style.score_words(backup["percentile"], backup["small_sample"]) if backup else ""
+    score_font = "body" if backup and backup["small_sample"] else "number"
+    name_offset = style.text_width(ax, "Backup") + 10
+    name_width = style.text_width(ax, backup_name)
+    second_line = name_offset + name_width + 12 + style.text_width(ax, backup_score or " ", score_font) > inner
+
+    starter_rows = 1 if side_by_side else len(spot["starters"])
+    lines = bool(spot["reason"]) + starter_rows + 1 + second_line
     height = strip + lines * row + 20
     left, top = center_x - width / 2, center_y - height / 2
+    right = left + width - pad
     fill = RESULT_COLORS[spot["result"]]
     ink = style.TEXT_ON[fill]
 
@@ -178,34 +187,40 @@ def draw_card(ax, name, spot, center_x, center_y, width, row, starters_across=1)
     style.box(ax, left, top, width, strip, fill=fill, edge=fill, line_width=2)
     baseline = top + strip / 2 + size * 0.35
     style.text(ax, left + pad, baseline, name, "headline", size + 4, ink, zorder=4)
-    style.text(ax, left + width - pad, baseline, spot["result"], "body_bold", color=ink, ha="right", zorder=4)
+    style.text(ax, right, baseline, spot["result"], "body_bold", color=ink, ha="right", zorder=4)
 
     y = top + strip + row
     if spot["reason"]:
         style.text(ax, left + pad, y - 2, spot["reason"], color=style.SOFT_TEXT, zorder=4)
         y += row
 
-    def player(who, x, right, row_y, name_font, number_font):
-        """A name with his percentile, at the right edge or, side by side, just after the name."""
-        label = style.text(ax, x, row_y, who["name"], name_font, zorder=4)
-        side_by_side = starters_across > 1
-        style.text(ax, x + text_width(ax, label) + 12 if side_by_side else right, row_y,
-                   str(whole(who["percentile"])), number_font, ha="left" if side_by_side else "right", zorder=4)
-
-    column = (width - 2 * pad) / starters_across
+    x = left + pad
     for i, starter in enumerate(spot["starters"]):
-        x = left + pad + (i % starters_across) * column
-        player(starter, x, x + column, y + (i // starters_across) * row, "body_bold", "number_bold")
-    y += (starter_rows - 1) * row
+        score = style.score_words(starter["percentile"], starter["small_sample"])
+        font = "body" if starter["small_sample"] else "number_bold"
+        style.text(ax, x, y, starter["name"], "body_bold", zorder=4)
+        if side_by_side:
+            score_x = x + style.text_width(ax, starter["name"], "body_bold") + 12
+            style.text(ax, score_x, y, score, font, zorder=4)
+            x = score_x + style.text_width(ax, score, font) + 44
+        else:
+            style.text(ax, right, y, score, font, ha="right", zorder=4)
+            y += row if i < len(spot["starters"]) - 1 else 0
 
-    ax.plot([left + pad, left + width - pad], [y + 11, y + 11], color=style.GRID, linewidth=1.5, zorder=3)
+    ax.plot([left + pad, right], [y + 11, y + 11], color=style.GRID, linewidth=1.5, zorder=3)
     y += row + 8
-    label = style.text(ax, left + pad, y, "Backup", color=style.SOFT_TEXT, zorder=4)
-    name_x = left + pad + text_width(ax, label) + 10
-    if spot["backup"]:
-        player(spot["backup"], name_x, left + width - pad, y, "body", "number")
-    else:
-        style.text(ax, name_x, y, "None", zorder=4)
+    name_x = left + pad + name_offset
+    style.text(ax, left + pad, y, "Backup", color=style.SOFT_TEXT, zorder=4)
+    style.text(ax, name_x, y, backup_name, zorder=4)
+    if backup:
+        color = style.SOFT_TEXT if backup["small_sample"] else style.TEXT
+        if second_line:
+            style.text(ax, name_x, y + row, backup_score, score_font, color=color, zorder=4)
+        elif side_by_side:
+            style.text(ax, name_x + name_width + 12, y, backup_score, score_font, color=color, zorder=4)
+        else:
+            style.text(ax, right, y, backup_score, score_font, color=color, ha="right", zorder=4)
+    return height
 
 
 def draw_pitch_map(spots, canvas):
@@ -221,9 +236,9 @@ def draw_pitch_map(spots, canvas):
     for name, spot in spots.items():
         card = dict(layout["cards"][name])
         center_x, center_y = x + card.pop("x") * width, y + card.pop("y") * height
-        draw_card(ax, name, spot, center_x, center_y, row=layout["row"], **card)
+        card_height = draw_card(ax, name, spot, center_x, center_y, row=layout["row"], **card)
         if spot["borderline"]:
-            dx, dy = layout["stamp_offset"]
+            dx, dy = layout["stamps"].get(name, (0, card_height / 2 + 50))
             style.stamp(ax, center_x + dx, center_y + dy, "Borderline", 30, angle=6)
     return fig, ax
 
