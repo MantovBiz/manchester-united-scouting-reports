@@ -180,6 +180,9 @@ def build_ranking():
 
 
 def main():
+    # Windows saves redirected output in an encoding that lacks some letters in names
+    sys.stdout.reconfigure(encoding="utf-8")
+
     ranking, run_group, first_ties, top_n_ties = build_ranking()
     ranking.to_csv(config.LEFT_BACK_RANKING_FILE, index=False,
                    encoding=config.ROLES_FILE_ENCODING, date_format="%Y-%m-%d")
