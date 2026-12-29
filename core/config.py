@@ -345,6 +345,8 @@ UNDER_MINUTES_FLAG = MIN_MINUTES  # flag anyone under 900 window minutes
 # ---- Step 6: File 01, left-back search ----
 LEFT_BACK_DIR = PROJECT_ROOT / "reports" / "01-left-back"
 LEFT_BACK_CANDIDATES_FILE = MANUAL_DIR / "left_back_candidates.csv"
+LEFT_BACK_CHARTS_DIR = LEFT_BACK_DIR / "charts"
+FEASIBILITY_FILE = MANUAL_DIR / "feasibility.csv"
 LEFT_BACK_RANKING_FILE = LEFT_BACK_DIR / "left_back_ranking.csv"
 
 SEARCH_ROLE = "FB"
@@ -384,7 +386,19 @@ DISPLAY_NAMES = {
     "B.Fernandes": ("Bruno Fernandes", "Fernandes"),
     "Martinez": ("Lisandro Martínez", "Martínez"),
     "Andrey Santos": ("Andrey Santos", "Santos"),
+    "Maatsen": ("Ian Maatsen", "Maatsen"),
+    "Hall": ("Lewis Hall", "Hall"),
+    "Truffert": ("Adrien Truffert", "Truffert"),
+    "Mitchell": ("Tyrick Mitchell", "Mitchell"),
+    "Kerkez": ("Milos Kerkez", "Kerkez"),
+    "De Cuyper": ("Maxim De Cuyper", "De Cuyper"),
+    "Gvardiol": ("Joško Gvardiol", "Gvardiol"),
+    "Davis": ("Leif Davis", "Davis"),
+    "Lewis-Potter": ("Keane Lewis-Potter", "Lewis-Potter"),
 }
+
+# Club names by team code, from the source teams.csv
+CLUB_NAMES = {4: "Newcastle", 7: "Aston Villa", 31: "Crystal Palace", 91: "Bournemouth"}
 
 # Plain names for the audit spots. place finishes "90 min ..."
 SPOT_LABELS = {

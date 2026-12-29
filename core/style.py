@@ -195,7 +195,9 @@ def header(ax, file_number, headline, subtitle):
     else:
         stamp(ax, c.margin + 66, 46, label, 28)
         y = 130
-    text(ax, c.margin, y, headline, "headline", c.headline)
+    for i, line in enumerate(wrap_evenly(ax, headline, c.width - 2 * c.margin, "headline", c.headline)):
+        y += (c.headline + 2) * (i > 0)
+        text(ax, c.margin, y, line, "headline", c.headline)
     y += 46
     lines = wrap_evenly(ax, subtitle, c.width - 2 * c.margin, size=c.subtitle)
     for i, line in enumerate(lines):
@@ -237,6 +239,19 @@ def footer(ax, notes):
     y = top + (max(map(len, columns)) + 1) * c.line
     text(ax, c.margin, y, f"{config.CHART_SOURCE}. {config.CHART_DATA_DATE}.", color=SOFT_TEXT)
     text(ax, c.width - c.margin, y, config.CHART_AUTHOR, "body_bold", ha="right")
+
+
+def key(ax, x, y, items, size=None):
+    """A row of small color samples with labels. items are (color, label, shape).
+
+    shape is "bar" for a filled swatch or "marker" for a thin upright line.
+    """
+    size = size or ax.canvas_size.min_text
+    for color, label, shape in items:
+        width = 6 if shape == "marker" else size
+        box(ax, x, y - size * 0.85, width, size, fill=color, edge=color, line_width=0, zorder=3)
+        text(ax, x + width + 10, y, label, size=size)
+        x += width + 10 + text_width(ax, label, size=size) + 36
 
 
 # ---------- checking and saving ----------
