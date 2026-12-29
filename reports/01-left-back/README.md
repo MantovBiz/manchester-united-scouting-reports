@@ -9,3 +9,16 @@ This is different from my normal full-back score, where the three parts of the j
 I test the ranking by changing the weights at random 5,000 times. A player who keeps finishing near the top is a safer pick than one who only wins with my exact weights.
 
 I set these criteria before the final search, after an early test run.
+
+## My shortlist
+This is mainly a summer 2027 list. Reports say none of the four clubs wants to sell in January. Prices and contracts are from press reports checked on 28 December 2026.
+
+**Best fit. Ian Maatsen, Aston Villa.** Why. He ranks first overall, and no eligible left-back has a higher lowest score across defending, attacking and running. He can really run.
+
+**Upside. Lewis Hall, Newcastle.** Why. He is only 22 and gives United the attack they are missing on the left.
+
+**Safe. Adrien Truffert, Bournemouth.** Why. He is the best defender of those three and he plays every week.
+
+**Budget. Tyrick Mitchell, Crystal Palace.** Why. He beats Shaw in every part of the job, though some of the margins are small. His reported price is less than half of Hall's or Truffert's. His contract ends in 2027, so he could be free in the summer unless Palace extend it.
+
+**The trade-off.** Hall, Maatsen and Truffert all rank below Luke Shaw at stopping wingers. I accept that because width in attack is where Shaw is weakest. Mitchell is the pick if United want to protect their defending first.
