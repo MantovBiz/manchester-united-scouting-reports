@@ -1,4 +1,4 @@
-"""Step 7. File 00 charts. The squad audit pitch map.
+"""Step 7. File 00 charts. The squad audit pitch map and the minutes chart.
 
 Run from the project root, after audit.py, with
     python reports/00-squad-audit/charts.py
@@ -52,6 +52,15 @@ LAYOUTS = {
         },
         "stamp": {"corner": "right", "dx": 6, "dy": -26, "size": 28, "room": 0},
     },
+}
+
+
+# Groups in each column of the minutes chart, top to bottom
+MINUTES_COLUMNS = [["LB", "ST", "GK", "RB", "CB"], ["DM/CM", "AM/W"]]
+RED_GROUPS = ["LB", "ST"]
+MINUTES_LAYOUT = {
+    style.WIDE: {"text": 24, "bar": 24, "gap": 70, "name_room": 230},
+    style.TALL: {"text": 28, "bar": 28, "gap": 40, "name_room": 190},
 }
 
 
@@ -308,7 +317,107 @@ def draw_pitch_map(spots, canvas):
     return fig, ax
 
 
+# ---------- minutes chart ----------
+
+def require(claim, words):
+    """Stop if something the chart says is no longer true."""
+    if not claim:
+        raise ValueError(f"No longer true in the data. {words}")
+
+
+def load_minutes():
+    """Every current player with his group, and the minutes needed to be a regular."""
+    bands = pd.read_csv(config.PLAYER_BANDS_FILE, encoding=config.ROLES_FILE_ENCODING)
+    audit = pd.read_csv(config.SPOT_AUDIT_FILE, encoding=config.ROLES_FILE_ENCODING)
+    bands["group"] = None
+    for spot in config.SPOTS:
+        mask = bands["final_role"] == spot["role"]
+        if "side" in spot:
+            mask &= bands["side"] == spot["side"]
+        bands.loc[mask, "group"] = spot["spot"]
+    require(bands["group"].notna().all(), "Every player belongs to a group")
+    require(set(bands["group"]) == {g for column in MINUTES_COLUMNS for g in column}, "Every group has a column")
+
+    team_minutes = audit["team_league_minutes"].iloc[0]
+    needed = config.AVAILABILITY_SHARE * team_minutes
+    bands["regular"] = bands["minutes_2026_27"] >= needed
+    return bands, team_minutes, needed, audit["league_median_regulars"].iloc[0]
+
+
+def check_minutes_claims(bands, league_median):
+    regulars = bands[bands["regular"]]
+    require(not regulars["group"].isin(RED_GROUPS).any(), "No regular is a left-back or striker")
+    require(len(regulars) == 9, f"Nine players are regulars, there are {len(regulars)}")
+    require(league_median == 9, f"Nine regulars is typical, the league median is {league_median}")
+
+    starts = pd.read_csv(config.LINEUPS_FILE)["striker"].value_counts()
+    require(starts.index[starts == starts.max()].tolist() == ["Cunha"], "Cunha has started most often at striker")
+    require(bands.loc[bands["web_name"] == "Cunha", "group"].tolist() == ["AM/W"], "Cunha is listed in Attack")
+
+
+def draw_minutes(bands, team_minutes, needed, canvas):
+    look = MINUTES_LAYOUT[canvas]
+    size = look["text"]
+    percent = whole(config.AVAILABILITY_SHARE * 100)
+    notes = ["Matheus Cunha has started most often at striker but is listed in Attack.",
+             "Nine regulars is typical for a Premier League club this season."]
+    fig, ax = style.new_chart(canvas)
+    y = style.header(ax, "00", "United have no regular left-back or striker",
+                     f"Nine players have played {percent} percent of league minutes, "
+                     "and none is a natural left-back or striker")
+    style.footer(ax, notes)
+    style.key(ax, canvas.margin, y + 24, [
+        (style.UNITED_RED, "Left-back and striker", "bar"),
+        (style.TEXT, "Regulars", "bar"),
+        (style.OTHER_GREY, "Everyone else", "bar"),
+    ])
+
+    label_y = y + 24 + size + 20
+    top, bottom = label_y + 8, style.footer_top(ax, notes) - 10
+    rows = max(sum(1 + (bands["group"] == g).sum() for g in column) for column in MINUTES_COLUMNS)
+    row = (bottom - top) / rows
+    width = (canvas.width - 2 * canvas.margin - look["gap"]) / 2
+    value_width = style.text_width(ax, f"{team_minutes:,}", "number_bold", size)
+
+    for i, column in enumerate(MINUTES_COLUMNS):
+        left = canvas.margin + i * (width + look["gap"])
+        right = left + width
+        bar_left = left + look["name_room"] + 12
+        scale = (right - value_width - 14 - bar_left) / team_minutes  # full width is every minute
+        row_y = top
+        for group in column:
+            style.text(ax, left, row_y + row * 0.76, config.SPOT_LABELS[group]["label"], "headline", size + 3)
+            ax.plot([left, right], [row_y + row * 0.96] * 2, color=style.GRID, linewidth=1.5, zorder=1)
+            row_y += row
+            players = bands[bands["group"] == group].sort_values("minutes_2026_27", ascending=False, kind="stable")
+            for _, player in players.iterrows():
+                middle = row_y + row / 2
+                minutes = player["minutes_2026_27"]
+                color = (style.UNITED_RED if group in RED_GROUPS
+                         else style.TEXT if player["regular"] else style.OTHER_GREY)
+                full, short = config.DISPLAY_NAMES.get(player["web_name"], (player["web_name"],) * 2)
+                name = full if style.text_width(ax, full, size=size) <= look["name_room"] else short
+                style.text(ax, left, middle + size * 0.35, name, size=size)
+                if minutes > 0:
+                    style.box(ax, bar_left, middle - look["bar"] / 2, minutes * scale, look["bar"],
+                              fill=color, edge=color, line_width=0)
+                style.text(ax, right, middle + size * 0.35, f"{whole(minutes):,}", "number_bold", size, ha="right")
+                row_y += row
+        line_x = bar_left + needed * scale
+        ax.plot([line_x] * 2, [top, row_y], color=style.PAPER, linewidth=5, zorder=3)
+        ax.plot([line_x] * 2, [top, row_y], color=style.TEXT, linewidth=2, zorder=4)
+        style.text(ax, line_x, label_y, f"{percent} percent", size=size, ha="center")
+    return fig, ax
+
+
 def main():
+    bands, team_minutes, needed, league_median = load_minutes()
+    check_minutes_claims(bands, league_median)
+    for canvas in MINUTES_LAYOUT:
+        fig, ax = draw_minutes(bands, team_minutes, needed, canvas)
+        for path in style.save(fig, ax, config.SQUAD_AUDIT_CHARTS_DIR, "squad_minutes"):
+            print(f"Saved {path}")
+
     spots = load_spots()
     print("Borderline spots:", [name for name, s in spots.items() if s["borderline"]])
     for canvas in LAYOUTS:

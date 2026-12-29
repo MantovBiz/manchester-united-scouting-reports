@@ -31,6 +31,21 @@ def load_united_matches():
     ]
 
 
+def league_median_regulars():
+    """Median number of regulars per club this season.
+
+    A regular has played at least AVAILABILITY_SHARE of his club's league
+    minutes. Only minutes for that club count.
+    """
+    matches = pd.read_csv(config.PLAYER_MATCHES_FILE)
+    matches = matches[matches["season"] == config.CURRENT_SEASON]
+    club_minutes = matches.groupby("team_code")["match_id"].nunique() * config.MATCH_MINUTES
+    played = matches.groupby(["team_code", "player_code"])["minutes_played"].sum()
+    needed = config.AVAILABILITY_SHARE * club_minutes
+    regular = played >= played.index.get_level_values("team_code").map(needed).to_numpy()
+    return regular.groupby("team_code").sum().median()
+
+
 def load_lineups():
     return pd.read_csv(config.LINEUPS_FILE, dtype=str, keep_default_na=False)
 
@@ -344,6 +359,7 @@ def main():
     starters, backups, margins = allocate(candidates)
 
     spot_audit = build_spot_audit(starters, backups, availability_minutes, league_minutes)
+    spot_audit["league_median_regulars"] = league_median_regulars()
     bands = build_player_bands(own_scored)
     notes = near_cutoffs(spot_audit, bands, margins, availability_minutes)
 
